@@ -84,7 +84,17 @@
       colors:{ floorA:'#5e548e', floorB:'#554b85', wall:'#3b3561', wallTop:'#7b6fb0', bush:'#40916c', bushHi:'#52b788', decor:'#c77dff', water:'#4cc9f0', lane:'#6c619e' },
       walls:[[4,4,2,2],[26,4,2,2],[4,14,2,2],[26,14,2,2],[10,4,1,4],[21,4,1,4],[10,12,1,4],[21,12,1,4],[8,9,3,1],[21,9,3,1],[14,5,4,1],[14,14,4,1],[15,9,2,2],[3,9,2,2],[27,9,2,2],[12,17,8,1],[12,2,8,1]],
       bushes:[[12,7,2,2],[18,11,2,2],[12,11,2,2],[18,7,2,2],[6,6,2,1],[24,13,2,1],[15,3,2,1],[15,16,2,1]],
-      water:[[14,9,4,2]], lava:[], decor:'crystal', seed:67 }
+      water:[[14,9,4,2]], lava:[], decor:'crystal', seed:67 },
+    { id:'sunny-stadium', name:'Sonniges Stadion', desc:'Fußballfeld mit breiter Mittellinie und Seitendeckung.', theme:'park',
+      colors:{ floorA:'#5aa653', floorB:'#4c9750', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
+      walls:[[5,3,1,4],[5,13,1,4],[10,2,4,1],[10,17,4,1],[10,5,2,1],[10,14,2,1],[21,5,2,1],[21,14,2,1],[14,3,4,1],[14,16,4,1],[7,8,1,1],[24,8,1,1]],
+      bushes:[[6,5,3,2],[23,5,3,2],[6,13,3,2],[23,13,3,2],[12,6,2,1],[18,12,2,1]],
+      water:[], lava:[], decor:'tree', seed:71 },
+    { id:'neon-stadium', name:'Neon-Stadion', desc:'Nachtspiel unter Lichtern: enge Mitte, Tore an beiden Enden.', theme:'neon',
+      colors:{ floorA:'#3f4a63', floorB:'#37425a', wall:'#28324a', wallTop:'#5b6b8f', bush:'#2a9d8f', bushHi:'#3fc1b0', decor:'#ffd166', water:'#118ab2', lane:'#4c5a58' },
+      walls:[[4,4,4,2],[4,14,4,2],[12,3,2,4],[12,13,2,4],[18,3,2,4],[18,13,2,4],[8,8,2,1],[22,8,2,1],[15,5,2,1],[15,14,2,1]],
+      bushes:[[11,5,2,2],[19,13,2,2],[6,9,2,1],[24,10,2,1]],
+      water:[[14,9,4,2]], lava:[], decor:'lamp', seed:83 }
   ];
   MAPS.forEach(function(m){ m.walls=symW(m.walls); m.bushes=symW(m.bushes); m.water=symW(m.water); m.lava=symW(m.lava); m.grid=buildGrid(m); });
   function mapById(id){ for(var i=0;i<MAPS.length;i++) if(MAPS[i].id===id) return MAPS[i]; return MAPS[0]; }
@@ -93,7 +103,9 @@
     team:     { id:'team',     name:'Teamkampf',  desc:'3v3: Erstes Team mit 10 Eliminierungen gewinnt.', players:6,  teamSize:3, duration:180 },
     gems:     { id:'gems',     name:'Juwelenjagd', desc:'Sammle 10 Juwelen als Team und halte sie 10s.', players:6,  teamSize:3, duration:210 },
     showdown: { id:'showdown', name:'Solo-Showdown', desc:'10 Kämpfer, Giftgas schrumpft. Letzter Überlebender gewinnt!', players:10, teamSize:0, duration:180 },
-    heist:    { id:'heist',    name:'Tresorraub', desc:'Zerstöre den gegnerischen Tresor (22.000 HP).', players:6,  teamSize:3, duration:180 }
+    heist:    { id:'heist',    name:'Tresorraub', desc:'Zerstöre den gegnerischen Tresor (22.000 HP).', players:6,  teamSize:3, duration:180 },
+    ball:     { id:'ball',     name:'Ballspiel', desc:'3v3 Fußball: Ball aufnehmen, dribbeln und 2 Tore schießen!', players:6, teamSize:3, duration:150 },
+    duo:      { id:'duo',      name:'Duo-Showdown', desc:'5 Teams zu zweit: Wird ein Partner K.O., wird er wiederbelebt. Letztes Team gewinnt!', players:10, teamSize:2, duration:180 }
   };
 
   /* ================= BRAWL PASS (20 Stufen, Free + Premium) ================= */
@@ -139,6 +151,12 @@
 
   function spawnPoints(mode, n){
     var pts=[], i;
+    if(mode==='duo'){
+      // 5 Team-Punkte im Ring, je 2 Spieler eng beieinander
+      for(i=0;i<n;i++){ var pair=Math.floor(i/2), a2=(pair/5)*Math.PI*2 + 0.3, off=(i%2===0?-46:46);
+        pts.push({ x: WORLD_W/2 + Math.cos(a2)*(WORLD_W/2-190) - Math.sin(a2)*off, y: WORLD_H/2 + Math.sin(a2)*(WORLD_H/2-160) + Math.cos(a2)*off }); }
+      return pts;
+    }
     if(mode==='showdown'){
       for(i=0;i<n;i++){ var a=(i/n)*Math.PI*2 + 0.3;
         pts.push({ x: WORLD_W/2 + Math.cos(a)*(WORLD_W/2-180), y: WORLD_H/2 + Math.sin(a)*(WORLD_H/2-150) }); }
@@ -161,7 +179,7 @@
     var players = defs.map(function(d,i){
       var b = brawlerById(d.brawler), rawSp = spawns[i] || {x:WORLD_W/2,y:WORLD_H/2};
       var sp = safePos(map.grid, rawSp.x, rawSp.y, b.radius+6); sp.team = rawSp.team;
-      var team = (mode==='showdown') ? i : (i < Math.ceil(defs.length/2) ? 0 : 1);
+      var team = (mode==='showdown') ? i : (mode==='duo' ? Math.floor(i/2) : (i < Math.ceil(defs.length/2) ? 0 : 1));
       if(sp.team!==undefined) team = sp.team;
       return {
         id:String(d.id), name:String(d.name||'Spieler').slice(0,16), brawler:b.id, isBot:!!d.isBot,
@@ -171,7 +189,7 @@
         gems:0, cubes:0, kills:0, deaths:0, damageDealt:0, damageTaken:0, gemsCollected:0,
         slowT:0, poisonT:0, burnT:0, invisT:0, shield:0, shieldT:0, freezeT:0,
         respawnT:0, walkPhase:0, moving:false, inBush:false, hidden:false, fireHeld:false,
-        skin: d.skin||null, input:{mx:0,my:0,aimX:sp.x+100,aimY:sp.y,fire:false,special:false},
+        skin: d.skin||null, spawnX:sp.x, spawnY:sp.y, ballKickCd:0, input:{mx:0,my:0,aimX:sp.x+100,aimY:sp.y,fire:false,special:false},
         aiT:Math.random()*0.2, aiGoalX:sp.x, aiGoalY:sp.y, burstT:0, skill: d.skill||0.65
       };
     });
@@ -180,6 +198,7 @@
       players:players, projectiles:[], gems:[], zones:[], pending:[],
       safes: mode==='heist' ? [ {team:0,x:210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true}, {team:1,x:WORLD_W-210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true} ] : [],
       scores:{ teamKills:[0,0], teamGems:[0,0], countdown:10, countdownTeam:-1 },
+      ball: mode==='ball' ? { x:WORLD_W/2, y:WORLD_H/2, vx:0, vy:0, ownerId:null, lastTouchId:null, score:[0,0], kickCd:1 } : null,
       gas:{ radius: 1300, active:false },
       gemSpawnT: 2, finished:false, winner:null, endReason:'', events:[], tick:0,
       countdownStart: (cfg.countdownStart!==undefined?cfg.countdownStart:3)
@@ -222,6 +241,10 @@
   function killPlayer(state, victim, attacker){
     if(!victim.alive) return;
     victim.alive=false; victim.hp=0; victim.deaths++;
+    if(state.mode==='ball' && state.ball && state.ball.ownerId===victim.id){
+      state.ball.ownerId=null; state.ball.x=victim.x; state.ball.y=victim.y;
+      state.ball.vx=(Math.random()-0.5)*220; state.ball.vy=(Math.random()-0.5)*220; state.ball.kickCd=0.6;
+    }
     addEvent(state,'kill',{x:victim.x,y:victim.y,killerId:attacker?attacker.id:null,victimId:victim.id,killerName:attacker?attacker.name:'',victimName:victim.name});
     if(attacker){ attacker.kills++; attacker.superCharge=clamp(attacker.superCharge+18,0,100); }
     if(state.mode==='team' && attacker) state.scores.teamKills[attacker.team]++;
@@ -231,13 +254,16 @@
         state.gems.push({x:clamp(victim.x+Math.cos(a)*r,60,WORLD_W-60), y:clamp(victim.y+Math.sin(a)*r,60,WORLD_H-60), id:'g'+(++state.tick)+'_'+i}); }
       victim.gems=0; recomputeGems(state);
     }
-    if(state.mode==='showdown'){
+    if(state.mode==='showdown' || state.mode==='duo'){
       for(var c=0;c<Math.max(1,victim.cubes);c++){ var a2=Math.random()*Math.PI*2;
         state.gems.push({cube:true,x:clamp(victim.x+Math.cos(a2)*45,60,WORLD_W-60), y:clamp(victim.y+Math.sin(a2)*45,60,WORLD_H-60), id:'c'+(++state.tick)+'_'+c}); }
       victim.cubes=0;
-      if(attacker) attacker.cubes+=1;
+      if(attacker && (state.mode==='showdown' || attacker.team!==victim.team)) attacker.cubes+=1;
     }
-    if(state.mode!=='showdown') victim.respawnT=3;
+    if(state.mode==='duo'){
+      var mateAlive=false; state.players.forEach(function(pp){ if(pp.id!==victim.id&&pp.team===victim.team&&pp.alive) mateAlive=true; });
+      victim.respawnT = mateAlive ? 5 : 0; // Teamkollege lebt -> Wiederbelebung in 5s, sonst raus
+    } else if(state.mode!=='showdown') victim.respawnT=3;
     checkEnd(state);
   }
 
@@ -407,6 +433,16 @@
         state.endReason= alive.length===1 ? alive[0].name+' gewinnt den Showdown!' : 'Alle eliminiert - Unentschieden!';
       }
     }
+    if(state.mode==='duo'){
+      var teamsAlive={}; state.players.forEach(function(p){ teamsAlive[p.team]=teamsAlive[p.team]||p.alive||p.respawnT>0; });
+      var aliveTeams=Object.keys(teamsAlive).filter(function(t){return teamsAlive[t];});
+      if(aliveTeams.length<=1){
+        state.finished=true;
+        if(aliveTeams.length===1){ var wt2=+aliveTeams[0]; state.winner={type:'team',team:wt2,winnerTeam:wt2};
+          state.endReason='Team '+wt2+' gewinnt den Duo-Showdown!'; }
+        else state.winner={type:'draw'};
+      }
+    }
   }
 
   function endByTime(state){
@@ -422,6 +458,18 @@
       if(Math.abs(s0.hp-s1.hp)<1) state.winner={type:'draw'};
       else state.winner={type:'team',team:s0.hp>s1.hp?0:1,winnerTeam:s0.hp>s1.hp?0:1};
       state.endReason='Zeit um! Tresor mit mehr HP gewinnt.';
+    } else if(state.mode==='duo'){
+      var teamScore={}; state.players.forEach(function(p){ var cur=teamScore[p.team]||{cubes:0,hp:0,kills:0,alive:0};
+        cur.cubes+=p.cubes; cur.hp+=Math.max(0,p.hp); cur.kills+=p.kills; if(p.alive)cur.alive++; teamScore[p.team]=cur; });
+      var bestTeam=-1,bestKey=null; Object.keys(teamScore).forEach(function(t){ var s=teamScore[t];
+        var key=[s.alive>0?1:0,s.cubes,s.kills,s.hp]; if(!bestKey||key.join()!==bestKey.join()&&key>bestKey) {}
+        if(!bestKey){bestKey=key;bestTeam=+t;} else { var cmp=0; for(var i=0;i<4;i++){ if(key[i]!==bestKey[i]){cmp=key[i]-bestKey[i];break;} } if(cmp>0){bestKey=key;bestTeam=+t;} } });
+      state.winner= bestTeam>=0?{type:'team',team:bestTeam,winnerTeam:bestTeam}:{type:'draw'};
+      state.endReason='Zeit um! Team '+bestTeam+' gewinnt den Duo-Showdown.';
+    } else if(state.mode==='ball'){
+      var sc=state.ball?state.ball.score:[0,0];
+      state.winner= sc[0]===sc[1]?{type:'draw'}:{type:'team',team:sc[0]>sc[1]?0:1,winnerTeam:sc[0]>sc[1]?0:1};
+      state.endReason='Zeit um! Endstand '+sc[0]+' : '+sc[1]+'.';
     } else if(state.mode==='gems'){
       recomputeGems(state);
       var g=state.scores.teamGems;
@@ -485,7 +533,14 @@
     else if(p.superWilling===undefined) p.superWilling=Math.random()<0.3+p.skill*0.5;
     if(p.aiT<=0){
       p.aiT=0.22+Math.random()*0.08;
-      if(state.mode==='gems'){
+      if(state.mode==='ball' && state.ball){
+        var bl=state.ball, gtx=p.team===0?WORLD_W-110:110;
+        if(bl.ownerId===p.id){ goalX=gtx; goalY=WORLD_H/2; }
+        else if(!bl.ownerId){ goalX=bl.x; goalY=bl.y; }
+        else { var ow=null; state.players.forEach(function(pp){ if(pp.id===bl.ownerId) ow=pp; });
+          if(ow && ow.team===p.team){ goalX=clamp(ow.x+(p.team===0?200:-200),90,WORLD_W-90); goalY=ow.y; }
+          else if(ow){ goalX=ow.x; goalY=ow.y; } }
+      } else if(state.mode==='gems'){
         recomputeGems(state);
         var myGems=state.scores.teamGems[p.team];
         if(p.gems>=3 || myGems>=8){ goalX = p.team===0?170:WORLD_W-170; goalY=WORLD_H/2; }
@@ -537,7 +592,14 @@
         tx=enemy.x; ty=enemy.y;
       }
     }
-    p.input.aimX=aimX; p.input.aimY=aimY; p.input.fire=wantFire&&p.ammo>0; p.input.special=wantSuper;
+    if(state.mode==='ball' && state.ball && state.ball.ownerId===p.id){
+      var gtx2=p.team===0?WORLD_W-80:80;
+      aimX=gtx2; aimY=WORLD_H/2; tx=gtx2; ty=WORLD_H/2;
+      var dg=dist(p.x,p.y,gtx2,WORLD_H/2);
+      if(dg<540) wantFire=true;
+      if(dg<340 && p.superCharge>=100) wantSuper=true;
+    }
+    p.input.aimX=aimX; p.input.aimY=aimY; p.input.fire=(state.mode==='ball'&&state.ball&&state.ball.ownerId===p.id)?wantFire:(wantFire&&p.ammo>0); p.input.special=wantSuper;
     if(!positioning){
       if(!p.aiPath || !p.aiPath.length || state.elapsed>=(p.pathNextAt||0)){
         p.aiPath=findPath(map.grid,p.x,p.y,tx,ty); p.pathNextAt=state.elapsed+0.6;
@@ -567,6 +629,54 @@
   }
 
   /* ================= SIMULATION ================= */
+  /* ================= BALLSPIEL (Ball, Tore, Anstoss) ================= */
+  function shootBall(state,p,power){
+    var b=state.ball; if(!b) return;
+    var a=p.aimAngle||0, spd=power?1550:950;
+    b.ownerId=null; b.lastTouchId=p.id; b.kickCd=0.35; p.ballKickCd=0.45;
+    b.x=p.x+Math.cos(a)*30; b.y=p.y+Math.sin(a)*30;
+    b.vx=Math.cos(a)*spd; b.vy=Math.sin(a)*spd;
+    addEvent(state,power?'powerShot':'ballKick',{x:p.x,y:p.y,playerId:p.id,power:!!power});
+  }
+  function resetKickoff(state){
+    var b=state.ball; if(!b) return;
+    b.x=WORLD_W/2; b.y=WORLD_H/2; b.vx=0; b.vy=0; b.ownerId=null; b.kickCd=1.2;
+    state.players.forEach(function(p){ if(p.spawnX!==undefined){ p.x=p.spawnX; p.y=p.spawnY; }
+      p.alive=true; p.hp=p.maxHp; p.respawnT=0; p.ammo=3; p.kx=0; p.ky=0; p.ballKickCd=0; });
+  }
+  function ballGoal(state,team){
+    state.ball.score[team]++;
+    addEvent(state,'goal',{team:team,x:state.ball.x,y:state.ball.y,score:state.ball.score.slice()});
+    if(state.ball.score[team]>=2){
+      state.finished=true; state.winner={type:'team',team:team,winnerTeam:team};
+      state.endReason='Tor! Endstand '+state.ball.score[0]+' : '+state.ball.score[1]+' - Team '+(team===0?'Blau':'Rot')+' gewinnt!';
+    } else resetKickoff(state);
+  }
+  function updateBall(state,dt){
+    var b=state.ball; if(!b||state.finished) return;
+    if(b.kickCd>0) b.kickCd-=dt;
+    var owner=null; if(b.ownerId) state.players.forEach(function(pp){ if(pp.id===b.ownerId) owner=pp; });
+    if(owner && owner.alive){
+      var a=owner.aimAngle||0; b.x=owner.x+Math.cos(a)*28; b.y=owner.y+Math.sin(a)*28; b.vx=0; b.vy=0; return;
+    }
+    if(b.ownerId && !owner) b.ownerId=null;
+    var grid=mapById(state.mapId).grid;
+    var nx=b.x+b.vx*dt; if(tileAt(grid,nx,b.y)!=='#') b.x=nx; else b.vx=-b.vx*0.55;
+    var ny=b.y+b.vy*dt; if(tileAt(grid,b.x,ny)!=='#') b.y=ny; else b.vy=-b.vy*0.55;
+    b.x=clamp(b.x,14,WORLD_W-14); b.y=clamp(b.y,14,WORLD_H-14);
+    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+    if(sp>0){ var f=Math.pow(0.32,dt); b.vx*=f; b.vy*=f; if(sp<14){ b.vx=0; b.vy=0; } }
+    if(sp>1150 && b.lastTouchId){
+      var toucher=null; state.players.forEach(function(pp){ if(pp.id===b.lastTouchId) toucher=pp; });
+      if(toucher){ for(var i=0;i<state.players.length;i++){ var t=state.players[i];
+        if(t.alive&&isEnemy(toucher,t,state)&&dist(b.x,b.y,t.x,t.y)<=t.radius+16){
+          damagePlayer(state,t,650,toucher,{knock:140}); b.vx*=-0.25; b.vy*=-0.25; break; } } }
+    }
+    var midY=WORLD_H/2;
+    if(b.x<86 && Math.abs(b.y-midY)<102) ballGoal(state,1);       // Team 1 trifft links
+    else if(b.x>WORLD_W-86 && Math.abs(b.y-midY)<102) ballGoal(state,0); // Team 0 trifft rechts
+  }
+
   function stepMatch(state, dt){
     if(state.finished) { state.events=[]; return state; }
     dt=clamp(dt,0,0.05);
@@ -576,7 +686,7 @@
     if(state.timeLeft<=0){ state.timeLeft=0; endByTime(state); return state; }
     var map=mapById(state.mapId), grid=map.grid;
 
-    if(state.mode==='showdown'){
+    if(state.mode==='showdown' || state.mode==='duo'){
       if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*7.5); }
     }
     if(state.mode==='gems'){
@@ -629,9 +739,10 @@
       if(p.invisT>0)p.invisT-=dt; if(p.freezeT>0)p.freezeT-=dt;
       if(p.shieldT>0){p.shieldT-=dt; if(p.shieldT<=0)p.shield=0;}
       if(p.fireCd>0)p.fireCd-=dt;
+      if(p.ballKickCd>0)p.ballKickCd-=dt;
       if(p.poisonT>0){ p.hp-=260*dt; p.damageTaken+=260*dt; addEvent(state,'dot',{x:p.x,y:p.y,color:'#7bf1a8'}); if(p.hp<=0){ killPlayer(state,p,null); return; } }
       if(p.burnT>0){ p.hp-=200*dt; addEvent(state,'dot',{x:p.x,y:p.y,color:'#ff9f2e'}); if(p.hp<=0){ killPlayer(state,p,null); return; } }
-      if(state.mode==='showdown'&&state.gas.active){
+      if((state.mode==='showdown'||state.mode==='duo')&&state.gas.active){
         var dc2=dist(WORLD_W/2,WORLD_H/2,p.x,p.y);
         if(dc2>state.gas.radius){ p.hp-=420*dt; addEvent(state,'gas',{x:p.x,y:p.y}); if(p.hp<=0){
           killPlayer(state,p,nearestEnemy(state,p)); return; } }
@@ -642,7 +753,7 @@
       p.hidden = (p.inBush && (state.elapsed-p.lastFireAt)>1.1) || p.invisT>0;
       // Passive Heilung: Wer 2 Sekunden nicht schießt, regeneriert 6% Max-HP pro Sekunde
       if(state.elapsed - p.lastFireAt > 2){
-        var regenCap = state.mode==='showdown' ? p.maxHp*(1+p.cubes*0.18) : p.maxHp;
+        var regenCap = (state.mode==='showdown'||state.mode==='duo') ? p.maxHp*(1+p.cubes*0.18) : p.maxHp;
         if(p.hp < regenCap){
           p.hp = Math.min(regenCap, p.hp + p.maxHp*0.06*dt);
           p.regenFxT = (p.regenFxT||0) + dt;
@@ -658,6 +769,7 @@
       if(tile==='~') speedMul*=0.62;
       if(p.invisT>0) speedMul*=1.22;
       if(p.inBush) speedMul*=0.92;
+      if(state.ball && state.ball.ownerId===p.id) speedMul*=0.94; // mit Ball etwas langsamer
       var mx=clamp(inp.mx||0,-1,1), my=clamp(inp.my||0,-1,1);
       var ml=Math.sqrt(mx*mx+my*my); if(ml>1){ mx/=ml; my/=ml; ml=1; }
       var spd=b.speed*speedMul*(1+p.cubes*0.03);
@@ -673,11 +785,20 @@
         if(d>0&&d<minD){ var push=(minD-d)*0.5, ux=(p.x-o.x)/d, uy=(p.y-o.y)/d;
           var nx2=p.x+ux*push, ny2=p.y+uy*push;
           if(!isWall(grid,nx2,ny2,p.radius-2)){ p.x=nx2; p.y=ny2; } } } });
-      if(inp.fire) fireWeapon(state,p);
-      if(inp.special) useSuper(state,p);
+      // Ballspiel: Ball aufnehmen, mit Feuer schießen/passen, mit Super ein Power-Schuss
+      if(state.mode==='ball' && state.ball && !state.ball.ownerId && state.ball.kickCd<=0 && dist(p.x,p.y,state.ball.x,state.ball.y)<=p.radius+18){
+        state.ball.ownerId=p.id; state.ball.lastTouchId=p.id; state.ball.vx=0; state.ball.vy=0;
+        addEvent(state,'ballPickup',{x:p.x,y:p.y,playerId:p.id});
+      }
+      if(state.mode==='ball' && state.ball && state.ball.ownerId===p.id && (inp.fire||inp.special)){
+        if(p.ballKickCd<=0) shootBall(state,p,!!inp.special);
+      } else {
+        if(inp.fire) fireWeapon(state,p);
+        if(inp.special) useSuper(state,p);
+      }
       for(var gi=state.gems.length-1;gi>=0;gi--){ var gem=state.gems[gi];
         if(dist(p.x,p.y,gem.x,gem.y)<=40){
-          if(gem.cube && state.mode==='showdown'){ p.cubes++; p.hp=Math.min(p.maxHp*(1+p.cubes*0.18), p.hp+400); addEvent(state,'pickup',{x:p.x,y:p.y,kind:'cube',playerId:p.id}); state.gems.splice(gi,1); }
+          if(gem.cube && (state.mode==='showdown'||state.mode==='duo')){ p.cubes++; p.hp=Math.min(p.maxHp*(1+p.cubes*0.18), p.hp+400); addEvent(state,'pickup',{x:p.x,y:p.y,kind:'cube',playerId:p.id}); state.gems.splice(gi,1); }
           else if(!gem.cube && state.mode==='gems'){ p.gems++; p.gemsCollected++; addEvent(state,'pickup',{x:p.x,y:p.y,kind:'gem',playerId:p.id}); state.gems.splice(gi,1);
             p.superCharge=clamp(p.superCharge+6,0,100); }
         } }
@@ -744,6 +865,7 @@
     }
 
     if(state.mode==='gems') recomputeGems(state);
+    if(state.mode==='ball') updateBall(state,dt);
     checkEnd(state);
     return state;
   }
@@ -752,6 +874,12 @@
     var b=brawlerById(p.brawler);
     var home = p.team===0?{x:170,y:WORLD_H/2}:{x:WORLD_W-170,y:WORLD_H/2};
     if(state.mode==='showdown') home={x:WORLD_W/2,y:WORLD_H/2};
+    if(state.mode==='duo'){
+      // Wiederbelebung neben dem leben­den Teamkollegen (wie im Video: "Teammate back in")
+      var mate=null; state.players.forEach(function(pp){ if(pp.id!==p.id&&pp.team===p.team&&pp.alive) mate=pp; });
+      if(mate) home={x:mate.x+40,y:mate.y};
+      else if(p.spawnX!==undefined) home={x:p.spawnX,y:p.spawnY};
+    }
     var candidates=[home,{x:home.x,y:home.y-140},{x:home.x,y:home.y+140},{x:home.x,y:home.y-280},{x:home.x,y:home.y+280}];
     for(var i=0;i<candidates.length;i++){ var c=candidates[i];
       if(!isWall(mapById(state.mapId).grid,c.x,c.y,p.radius+4)){ p.x=clamp(c.x,60,WORLD_W-60); p.y=clamp(c.y,60,WORLD_H-60); break; } }
@@ -779,7 +907,8 @@
       }),
       projectiles: state.projectiles.map(function(pr){ return {x:pr.x,y:pr.y,vx:pr.vx,vy:pr.vy,size:pr.size,color:pr.color,brawler:pr.brawler,big:pr.big}; }),
       gems: state.gems, zones: state.zones.map(function(z){ return {x:z.x,y:z.y,radius:z.radius,t:z.t}; }),
-      pending: state.pending.map(function(pd){ return {x:pd.x,y:pd.y,type:pd.type,t:pd.t,radius:pd.radius}; })
+      pending: state.pending.map(function(pd){ return {x:pd.x,y:pd.y,type:pd.type,t:pd.t,radius:pd.radius}; }),
+      ball: state.ball ? {x:state.ball.x,y:state.ball.y,vx:state.ball.vx,vy:state.ball.vy,ownerId:state.ball.ownerId,score:state.ball.score,kickCd:state.ball.kickCd} : null
     };
   }
   function fromSnapshot(snap){ return snap; }

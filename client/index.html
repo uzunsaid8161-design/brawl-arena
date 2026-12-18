@@ -360,6 +360,16 @@ body.mobile-mode #hud-debug{bottom:104px}
 #countdown-num{font-size:clamp(80px,18vw,170px);font-weight:900;color:#ffd60a;text-shadow:0 10px 0 rgba(0,0,0,.45);animation:bignum .9s ease-out}
 @keyframes bignum{0%{transform:scale(1.7);opacity:.4}100%{transform:scale(1);opacity:1}}
 #countdown-mode{font-size:24px;font-weight:900;letter-spacing:2px;text-shadow:0 3px 4px #000}
+#vs-overlay{z-index:30;background:rgba(8,10,30,.78)}
+.vs-wrap{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:0 10px}
+.vs-col{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.vs-card{background:rgba(24,28,70,.92);border:3px solid #454fae;border-radius:14px;padding:8px 12px;font-weight:900;text-align:center}
+.vs-card.me{border-color:#ffd60a;box-shadow:0 0 0 3px rgba(255,214,10,.35)}
+.vs-card .vs-brawl{font-size:13px;font-weight:800}
+.vs-mid{font-size:54px;font-weight:900;font-style:italic;color:#ffd60a;text-shadow:0 6px 0 rgba(0,0,0,.5);animation:bignum .6s ease-out}
+.vs-title{font-size:22px;font-weight:900;letter-spacing:2px;margin-bottom:14px;text-shadow:0 3px 0 #000}
+.search-skull{font-size:56px;text-align:center;animation:pulse 1.1s ease-in-out infinite}
+.search-tip{color:var(--muted);font-weight:700;font-size:13px;margin-top:4px}
 .panel-overlay{background:rgba(8,10,30,.72)}
 .modal-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:4px solid #454fae;border-radius:22px;padding:26px 28px;max-width:min(560px,94vw);width:100%;text-align:center;box-shadow:var(--shadow);max-height:92dvh;overflow-y:auto}
 .modal-card h2{font-size:34px;margin-bottom:8px}
@@ -549,7 +559,7 @@ body.mobile-mode #hud-debug{bottom:104px}
       <span class="join-room"><input id="room-code-input" maxlength="6" placeholder="CODE" style="text-transform:uppercase"><button class="btn btn-secondary" id="btn-join-room">Raum beitreten</button></span>
       <button class="btn btn-secondary" id="btn-offline">🤖 Offline gegen Bots</button>
     </div>
-    <div id="queue-box" class="queue-box hidden">🔍 Suche Gegner… <span id="queue-info"></span> <button class="btn btn-danger small" id="btn-cancel-queue">Abbrechen</button></div>
+    <div id="queue-box" class="queue-box hidden"><div class="search-skull">💀⭐</div><div style="text-align:center;font-size:20px;font-weight:900">Suche Spieler…</div><div id="queue-info" style="text-align:center"></div><div class="search-tip" id="queue-tip" style="text-align:center"></div><div style="text-align:center;margin-top:8px"><button class="btn btn-danger small" id="btn-cancel-queue">Abbrechen</button></div></div>
     <div id="room-box" class="room-box hidden">
       <h4>Raum <span id="room-code-label"></span> <span class="hint" id="room-meta"></span></h4>
       <ul id="room-players" class="room-players"></ul>
@@ -592,6 +602,7 @@ body.mobile-mode #hud-debug{bottom:104px}
   <div id="rotate-hint">🔄 Dreh dein Handy quer für die beste Sicht!</div>
 
   <div id="countdown-overlay" class="overlay hidden"><div id="countdown-num">3</div><div id="countdown-mode"></div></div>
+  <div id="vs-overlay" class="overlay hidden"></div>
 
   <div id="pause-overlay" class="overlay hidden panel-overlay">
     <div class="modal-card">
@@ -710,7 +721,17 @@ body.mobile-mode #hud-debug{bottom:104px}
       colors:{ floorA:'#5e548e', floorB:'#554b85', wall:'#3b3561', wallTop:'#7b6fb0', bush:'#40916c', bushHi:'#52b788', decor:'#c77dff', water:'#4cc9f0', lane:'#6c619e' },
       walls:[[4,4,2,2],[26,4,2,2],[4,14,2,2],[26,14,2,2],[10,4,1,4],[21,4,1,4],[10,12,1,4],[21,12,1,4],[8,9,3,1],[21,9,3,1],[14,5,4,1],[14,14,4,1],[15,9,2,2],[3,9,2,2],[27,9,2,2],[12,17,8,1],[12,2,8,1]],
       bushes:[[12,7,2,2],[18,11,2,2],[12,11,2,2],[18,7,2,2],[6,6,2,1],[24,13,2,1],[15,3,2,1],[15,16,2,1]],
-      water:[[14,9,4,2]], lava:[], decor:'crystal', seed:67 }
+      water:[[14,9,4,2]], lava:[], decor:'crystal', seed:67 },
+    { id:'sunny-stadium', name:'Sonniges Stadion', desc:'Fußballfeld mit breiter Mittellinie und Seitendeckung.', theme:'park',
+      colors:{ floorA:'#5aa653', floorB:'#4c9750', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
+      walls:[[5,3,1,4],[5,13,1,4],[10,2,4,1],[10,17,4,1],[10,5,2,1],[10,14,2,1],[21,5,2,1],[21,14,2,1],[14,3,4,1],[14,16,4,1],[7,8,1,1],[24,8,1,1]],
+      bushes:[[6,5,3,2],[23,5,3,2],[6,13,3,2],[23,13,3,2],[12,6,2,1],[18,12,2,1]],
+      water:[], lava:[], decor:'tree', seed:71 },
+    { id:'neon-stadium', name:'Neon-Stadion', desc:'Nachtspiel unter Lichtern: enge Mitte, Tore an beiden Enden.', theme:'neon',
+      colors:{ floorA:'#3f4a63', floorB:'#37425a', wall:'#28324a', wallTop:'#5b6b8f', bush:'#2a9d8f', bushHi:'#3fc1b0', decor:'#ffd166', water:'#118ab2', lane:'#4c5a58' },
+      walls:[[4,4,4,2],[4,14,4,2],[12,3,2,4],[12,13,2,4],[18,3,2,4],[18,13,2,4],[8,8,2,1],[22,8,2,1],[15,5,2,1],[15,14,2,1]],
+      bushes:[[11,5,2,2],[19,13,2,2],[6,9,2,1],[24,10,2,1]],
+      water:[[14,9,4,2]], lava:[], decor:'lamp', seed:83 }
   ];
   MAPS.forEach(function(m){ m.walls=symW(m.walls); m.bushes=symW(m.bushes); m.water=symW(m.water); m.lava=symW(m.lava); m.grid=buildGrid(m); });
   function mapById(id){ for(var i=0;i<MAPS.length;i++) if(MAPS[i].id===id) return MAPS[i]; return MAPS[0]; }
@@ -719,7 +740,9 @@ body.mobile-mode #hud-debug{bottom:104px}
     team:     { id:'team',     name:'Teamkampf',  desc:'3v3: Erstes Team mit 10 Eliminierungen gewinnt.', players:6,  teamSize:3, duration:180 },
     gems:     { id:'gems',     name:'Juwelenjagd', desc:'Sammle 10 Juwelen als Team und halte sie 10s.', players:6,  teamSize:3, duration:210 },
     showdown: { id:'showdown', name:'Solo-Showdown', desc:'10 Kämpfer, Giftgas schrumpft. Letzter Überlebender gewinnt!', players:10, teamSize:0, duration:180 },
-    heist:    { id:'heist',    name:'Tresorraub', desc:'Zerstöre den gegnerischen Tresor (22.000 HP).', players:6,  teamSize:3, duration:180 }
+    heist:    { id:'heist',    name:'Tresorraub', desc:'Zerstöre den gegnerischen Tresor (22.000 HP).', players:6,  teamSize:3, duration:180 },
+    ball:     { id:'ball',     name:'Ballspiel', desc:'3v3 Fußball: Ball aufnehmen, dribbeln und 2 Tore schießen!', players:6, teamSize:3, duration:150 },
+    duo:      { id:'duo',      name:'Duo-Showdown', desc:'5 Teams zu zweit: Wird ein Partner K.O., wird er wiederbelebt. Letztes Team gewinnt!', players:10, teamSize:2, duration:180 }
   };
 
   /* ================= BRAWL PASS (20 Stufen, Free + Premium) ================= */
@@ -765,6 +788,12 @@ body.mobile-mode #hud-debug{bottom:104px}
 
   function spawnPoints(mode, n){
     var pts=[], i;
+    if(mode==='duo'){
+      // 5 Team-Punkte im Ring, je 2 Spieler eng beieinander
+      for(i=0;i<n;i++){ var pair=Math.floor(i/2), a2=(pair/5)*Math.PI*2 + 0.3, off=(i%2===0?-46:46);
+        pts.push({ x: WORLD_W/2 + Math.cos(a2)*(WORLD_W/2-190) - Math.sin(a2)*off, y: WORLD_H/2 + Math.sin(a2)*(WORLD_H/2-160) + Math.cos(a2)*off }); }
+      return pts;
+    }
     if(mode==='showdown'){
       for(i=0;i<n;i++){ var a=(i/n)*Math.PI*2 + 0.3;
         pts.push({ x: WORLD_W/2 + Math.cos(a)*(WORLD_W/2-180), y: WORLD_H/2 + Math.sin(a)*(WORLD_H/2-150) }); }
@@ -787,7 +816,7 @@ body.mobile-mode #hud-debug{bottom:104px}
     var players = defs.map(function(d,i){
       var b = brawlerById(d.brawler), rawSp = spawns[i] || {x:WORLD_W/2,y:WORLD_H/2};
       var sp = safePos(map.grid, rawSp.x, rawSp.y, b.radius+6); sp.team = rawSp.team;
-      var team = (mode==='showdown') ? i : (i < Math.ceil(defs.length/2) ? 0 : 1);
+      var team = (mode==='showdown') ? i : (mode==='duo' ? Math.floor(i/2) : (i < Math.ceil(defs.length/2) ? 0 : 1));
       if(sp.team!==undefined) team = sp.team;
       return {
         id:String(d.id), name:String(d.name||'Spieler').slice(0,16), brawler:b.id, isBot:!!d.isBot,
@@ -797,7 +826,7 @@ body.mobile-mode #hud-debug{bottom:104px}
         gems:0, cubes:0, kills:0, deaths:0, damageDealt:0, damageTaken:0, gemsCollected:0,
         slowT:0, poisonT:0, burnT:0, invisT:0, shield:0, shieldT:0, freezeT:0,
         respawnT:0, walkPhase:0, moving:false, inBush:false, hidden:false, fireHeld:false,
-        skin: d.skin||null, input:{mx:0,my:0,aimX:sp.x+100,aimY:sp.y,fire:false,special:false},
+        skin: d.skin||null, spawnX:sp.x, spawnY:sp.y, ballKickCd:0, input:{mx:0,my:0,aimX:sp.x+100,aimY:sp.y,fire:false,special:false},
         aiT:Math.random()*0.2, aiGoalX:sp.x, aiGoalY:sp.y, burstT:0, skill: d.skill||0.65
       };
     });
@@ -806,6 +835,7 @@ body.mobile-mode #hud-debug{bottom:104px}
       players:players, projectiles:[], gems:[], zones:[], pending:[],
       safes: mode==='heist' ? [ {team:0,x:210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true}, {team:1,x:WORLD_W-210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true} ] : [],
       scores:{ teamKills:[0,0], teamGems:[0,0], countdown:10, countdownTeam:-1 },
+      ball: mode==='ball' ? { x:WORLD_W/2, y:WORLD_H/2, vx:0, vy:0, ownerId:null, lastTouchId:null, score:[0,0], kickCd:1 } : null,
       gas:{ radius: 1300, active:false },
       gemSpawnT: 2, finished:false, winner:null, endReason:'', events:[], tick:0,
       countdownStart: (cfg.countdownStart!==undefined?cfg.countdownStart:3)
@@ -848,6 +878,10 @@ body.mobile-mode #hud-debug{bottom:104px}
   function killPlayer(state, victim, attacker){
     if(!victim.alive) return;
     victim.alive=false; victim.hp=0; victim.deaths++;
+    if(state.mode==='ball' && state.ball && state.ball.ownerId===victim.id){
+      state.ball.ownerId=null; state.ball.x=victim.x; state.ball.y=victim.y;
+      state.ball.vx=(Math.random()-0.5)*220; state.ball.vy=(Math.random()-0.5)*220; state.ball.kickCd=0.6;
+    }
     addEvent(state,'kill',{x:victim.x,y:victim.y,killerId:attacker?attacker.id:null,victimId:victim.id,killerName:attacker?attacker.name:'',victimName:victim.name});
     if(attacker){ attacker.kills++; attacker.superCharge=clamp(attacker.superCharge+18,0,100); }
     if(state.mode==='team' && attacker) state.scores.teamKills[attacker.team]++;
@@ -857,13 +891,16 @@ body.mobile-mode #hud-debug{bottom:104px}
         state.gems.push({x:clamp(victim.x+Math.cos(a)*r,60,WORLD_W-60), y:clamp(victim.y+Math.sin(a)*r,60,WORLD_H-60), id:'g'+(++state.tick)+'_'+i}); }
       victim.gems=0; recomputeGems(state);
     }
-    if(state.mode==='showdown'){
+    if(state.mode==='showdown' || state.mode==='duo'){
       for(var c=0;c<Math.max(1,victim.cubes);c++){ var a2=Math.random()*Math.PI*2;
         state.gems.push({cube:true,x:clamp(victim.x+Math.cos(a2)*45,60,WORLD_W-60), y:clamp(victim.y+Math.sin(a2)*45,60,WORLD_H-60), id:'c'+(++state.tick)+'_'+c}); }
       victim.cubes=0;
-      if(attacker) attacker.cubes+=1;
+      if(attacker && (state.mode==='showdown' || attacker.team!==victim.team)) attacker.cubes+=1;
     }
-    if(state.mode!=='showdown') victim.respawnT=3;
+    if(state.mode==='duo'){
+      var mateAlive=false; state.players.forEach(function(pp){ if(pp.id!==victim.id&&pp.team===victim.team&&pp.alive) mateAlive=true; });
+      victim.respawnT = mateAlive ? 5 : 0; // Teamkollege lebt -> Wiederbelebung in 5s, sonst raus
+    } else if(state.mode!=='showdown') victim.respawnT=3;
     checkEnd(state);
   }
 
@@ -1033,6 +1070,16 @@ body.mobile-mode #hud-debug{bottom:104px}
         state.endReason= alive.length===1 ? alive[0].name+' gewinnt den Showdown!' : 'Alle eliminiert - Unentschieden!';
       }
     }
+    if(state.mode==='duo'){
+      var teamsAlive={}; state.players.forEach(function(p){ teamsAlive[p.team]=teamsAlive[p.team]||p.alive||p.respawnT>0; });
+      var aliveTeams=Object.keys(teamsAlive).filter(function(t){return teamsAlive[t];});
+      if(aliveTeams.length<=1){
+        state.finished=true;
+        if(aliveTeams.length===1){ var wt2=+aliveTeams[0]; state.winner={type:'team',team:wt2,winnerTeam:wt2};
+          state.endReason='Team '+wt2+' gewinnt den Duo-Showdown!'; }
+        else state.winner={type:'draw'};
+      }
+    }
   }
 
   function endByTime(state){
@@ -1048,6 +1095,18 @@ body.mobile-mode #hud-debug{bottom:104px}
       if(Math.abs(s0.hp-s1.hp)<1) state.winner={type:'draw'};
       else state.winner={type:'team',team:s0.hp>s1.hp?0:1,winnerTeam:s0.hp>s1.hp?0:1};
       state.endReason='Zeit um! Tresor mit mehr HP gewinnt.';
+    } else if(state.mode==='duo'){
+      var teamScore={}; state.players.forEach(function(p){ var cur=teamScore[p.team]||{cubes:0,hp:0,kills:0,alive:0};
+        cur.cubes+=p.cubes; cur.hp+=Math.max(0,p.hp); cur.kills+=p.kills; if(p.alive)cur.alive++; teamScore[p.team]=cur; });
+      var bestTeam=-1,bestKey=null; Object.keys(teamScore).forEach(function(t){ var s=teamScore[t];
+        var key=[s.alive>0?1:0,s.cubes,s.kills,s.hp]; if(!bestKey||key.join()!==bestKey.join()&&key>bestKey) {}
+        if(!bestKey){bestKey=key;bestTeam=+t;} else { var cmp=0; for(var i=0;i<4;i++){ if(key[i]!==bestKey[i]){cmp=key[i]-bestKey[i];break;} } if(cmp>0){bestKey=key;bestTeam=+t;} } });
+      state.winner= bestTeam>=0?{type:'team',team:bestTeam,winnerTeam:bestTeam}:{type:'draw'};
+      state.endReason='Zeit um! Team '+bestTeam+' gewinnt den Duo-Showdown.';
+    } else if(state.mode==='ball'){
+      var sc=state.ball?state.ball.score:[0,0];
+      state.winner= sc[0]===sc[1]?{type:'draw'}:{type:'team',team:sc[0]>sc[1]?0:1,winnerTeam:sc[0]>sc[1]?0:1};
+      state.endReason='Zeit um! Endstand '+sc[0]+' : '+sc[1]+'.';
     } else if(state.mode==='gems'){
       recomputeGems(state);
       var g=state.scores.teamGems;
@@ -1111,7 +1170,14 @@ body.mobile-mode #hud-debug{bottom:104px}
     else if(p.superWilling===undefined) p.superWilling=Math.random()<0.3+p.skill*0.5;
     if(p.aiT<=0){
       p.aiT=0.22+Math.random()*0.08;
-      if(state.mode==='gems'){
+      if(state.mode==='ball' && state.ball){
+        var bl=state.ball, gtx=p.team===0?WORLD_W-110:110;
+        if(bl.ownerId===p.id){ goalX=gtx; goalY=WORLD_H/2; }
+        else if(!bl.ownerId){ goalX=bl.x; goalY=bl.y; }
+        else { var ow=null; state.players.forEach(function(pp){ if(pp.id===bl.ownerId) ow=pp; });
+          if(ow && ow.team===p.team){ goalX=clamp(ow.x+(p.team===0?200:-200),90,WORLD_W-90); goalY=ow.y; }
+          else if(ow){ goalX=ow.x; goalY=ow.y; } }
+      } else if(state.mode==='gems'){
         recomputeGems(state);
         var myGems=state.scores.teamGems[p.team];
         if(p.gems>=3 || myGems>=8){ goalX = p.team===0?170:WORLD_W-170; goalY=WORLD_H/2; }
@@ -1163,7 +1229,14 @@ body.mobile-mode #hud-debug{bottom:104px}
         tx=enemy.x; ty=enemy.y;
       }
     }
-    p.input.aimX=aimX; p.input.aimY=aimY; p.input.fire=wantFire&&p.ammo>0; p.input.special=wantSuper;
+    if(state.mode==='ball' && state.ball && state.ball.ownerId===p.id){
+      var gtx2=p.team===0?WORLD_W-80:80;
+      aimX=gtx2; aimY=WORLD_H/2; tx=gtx2; ty=WORLD_H/2;
+      var dg=dist(p.x,p.y,gtx2,WORLD_H/2);
+      if(dg<540) wantFire=true;
+      if(dg<340 && p.superCharge>=100) wantSuper=true;
+    }
+    p.input.aimX=aimX; p.input.aimY=aimY; p.input.fire=(state.mode==='ball'&&state.ball&&state.ball.ownerId===p.id)?wantFire:(wantFire&&p.ammo>0); p.input.special=wantSuper;
     if(!positioning){
       if(!p.aiPath || !p.aiPath.length || state.elapsed>=(p.pathNextAt||0)){
         p.aiPath=findPath(map.grid,p.x,p.y,tx,ty); p.pathNextAt=state.elapsed+0.6;
@@ -1193,6 +1266,54 @@ body.mobile-mode #hud-debug{bottom:104px}
   }
 
   /* ================= SIMULATION ================= */
+  /* ================= BALLSPIEL (Ball, Tore, Anstoss) ================= */
+  function shootBall(state,p,power){
+    var b=state.ball; if(!b) return;
+    var a=p.aimAngle||0, spd=power?1550:950;
+    b.ownerId=null; b.lastTouchId=p.id; b.kickCd=0.35; p.ballKickCd=0.45;
+    b.x=p.x+Math.cos(a)*30; b.y=p.y+Math.sin(a)*30;
+    b.vx=Math.cos(a)*spd; b.vy=Math.sin(a)*spd;
+    addEvent(state,power?'powerShot':'ballKick',{x:p.x,y:p.y,playerId:p.id,power:!!power});
+  }
+  function resetKickoff(state){
+    var b=state.ball; if(!b) return;
+    b.x=WORLD_W/2; b.y=WORLD_H/2; b.vx=0; b.vy=0; b.ownerId=null; b.kickCd=1.2;
+    state.players.forEach(function(p){ if(p.spawnX!==undefined){ p.x=p.spawnX; p.y=p.spawnY; }
+      p.alive=true; p.hp=p.maxHp; p.respawnT=0; p.ammo=3; p.kx=0; p.ky=0; p.ballKickCd=0; });
+  }
+  function ballGoal(state,team){
+    state.ball.score[team]++;
+    addEvent(state,'goal',{team:team,x:state.ball.x,y:state.ball.y,score:state.ball.score.slice()});
+    if(state.ball.score[team]>=2){
+      state.finished=true; state.winner={type:'team',team:team,winnerTeam:team};
+      state.endReason='Tor! Endstand '+state.ball.score[0]+' : '+state.ball.score[1]+' - Team '+(team===0?'Blau':'Rot')+' gewinnt!';
+    } else resetKickoff(state);
+  }
+  function updateBall(state,dt){
+    var b=state.ball; if(!b||state.finished) return;
+    if(b.kickCd>0) b.kickCd-=dt;
+    var owner=null; if(b.ownerId) state.players.forEach(function(pp){ if(pp.id===b.ownerId) owner=pp; });
+    if(owner && owner.alive){
+      var a=owner.aimAngle||0; b.x=owner.x+Math.cos(a)*28; b.y=owner.y+Math.sin(a)*28; b.vx=0; b.vy=0; return;
+    }
+    if(b.ownerId && !owner) b.ownerId=null;
+    var grid=mapById(state.mapId).grid;
+    var nx=b.x+b.vx*dt; if(tileAt(grid,nx,b.y)!=='#') b.x=nx; else b.vx=-b.vx*0.55;
+    var ny=b.y+b.vy*dt; if(tileAt(grid,b.x,ny)!=='#') b.y=ny; else b.vy=-b.vy*0.55;
+    b.x=clamp(b.x,14,WORLD_W-14); b.y=clamp(b.y,14,WORLD_H-14);
+    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+    if(sp>0){ var f=Math.pow(0.32,dt); b.vx*=f; b.vy*=f; if(sp<14){ b.vx=0; b.vy=0; } }
+    if(sp>1150 && b.lastTouchId){
+      var toucher=null; state.players.forEach(function(pp){ if(pp.id===b.lastTouchId) toucher=pp; });
+      if(toucher){ for(var i=0;i<state.players.length;i++){ var t=state.players[i];
+        if(t.alive&&isEnemy(toucher,t,state)&&dist(b.x,b.y,t.x,t.y)<=t.radius+16){
+          damagePlayer(state,t,650,toucher,{knock:140}); b.vx*=-0.25; b.vy*=-0.25; break; } } }
+    }
+    var midY=WORLD_H/2;
+    if(b.x<86 && Math.abs(b.y-midY)<102) ballGoal(state,1);       // Team 1 trifft links
+    else if(b.x>WORLD_W-86 && Math.abs(b.y-midY)<102) ballGoal(state,0); // Team 0 trifft rechts
+  }
+
   function stepMatch(state, dt){
     if(state.finished) { state.events=[]; return state; }
     dt=clamp(dt,0,0.05);
@@ -1202,7 +1323,7 @@ body.mobile-mode #hud-debug{bottom:104px}
     if(state.timeLeft<=0){ state.timeLeft=0; endByTime(state); return state; }
     var map=mapById(state.mapId), grid=map.grid;
 
-    if(state.mode==='showdown'){
+    if(state.mode==='showdown' || state.mode==='duo'){
       if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*7.5); }
     }
     if(state.mode==='gems'){
@@ -1255,9 +1376,10 @@ body.mobile-mode #hud-debug{bottom:104px}
       if(p.invisT>0)p.invisT-=dt; if(p.freezeT>0)p.freezeT-=dt;
       if(p.shieldT>0){p.shieldT-=dt; if(p.shieldT<=0)p.shield=0;}
       if(p.fireCd>0)p.fireCd-=dt;
+      if(p.ballKickCd>0)p.ballKickCd-=dt;
       if(p.poisonT>0){ p.hp-=260*dt; p.damageTaken+=260*dt; addEvent(state,'dot',{x:p.x,y:p.y,color:'#7bf1a8'}); if(p.hp<=0){ killPlayer(state,p,null); return; } }
       if(p.burnT>0){ p.hp-=200*dt; addEvent(state,'dot',{x:p.x,y:p.y,color:'#ff9f2e'}); if(p.hp<=0){ killPlayer(state,p,null); return; } }
-      if(state.mode==='showdown'&&state.gas.active){
+      if((state.mode==='showdown'||state.mode==='duo')&&state.gas.active){
         var dc2=dist(WORLD_W/2,WORLD_H/2,p.x,p.y);
         if(dc2>state.gas.radius){ p.hp-=420*dt; addEvent(state,'gas',{x:p.x,y:p.y}); if(p.hp<=0){
           killPlayer(state,p,nearestEnemy(state,p)); return; } }
@@ -1268,7 +1390,7 @@ body.mobile-mode #hud-debug{bottom:104px}
       p.hidden = (p.inBush && (state.elapsed-p.lastFireAt)>1.1) || p.invisT>0;
       // Passive Heilung: Wer 2 Sekunden nicht schießt, regeneriert 6% Max-HP pro Sekunde
       if(state.elapsed - p.lastFireAt > 2){
-        var regenCap = state.mode==='showdown' ? p.maxHp*(1+p.cubes*0.18) : p.maxHp;
+        var regenCap = (state.mode==='showdown'||state.mode==='duo') ? p.maxHp*(1+p.cubes*0.18) : p.maxHp;
         if(p.hp < regenCap){
           p.hp = Math.min(regenCap, p.hp + p.maxHp*0.06*dt);
           p.regenFxT = (p.regenFxT||0) + dt;
@@ -1284,6 +1406,7 @@ body.mobile-mode #hud-debug{bottom:104px}
       if(tile==='~') speedMul*=0.62;
       if(p.invisT>0) speedMul*=1.22;
       if(p.inBush) speedMul*=0.92;
+      if(state.ball && state.ball.ownerId===p.id) speedMul*=0.94; // mit Ball etwas langsamer
       var mx=clamp(inp.mx||0,-1,1), my=clamp(inp.my||0,-1,1);
       var ml=Math.sqrt(mx*mx+my*my); if(ml>1){ mx/=ml; my/=ml; ml=1; }
       var spd=b.speed*speedMul*(1+p.cubes*0.03);
@@ -1299,11 +1422,20 @@ body.mobile-mode #hud-debug{bottom:104px}
         if(d>0&&d<minD){ var push=(minD-d)*0.5, ux=(p.x-o.x)/d, uy=(p.y-o.y)/d;
           var nx2=p.x+ux*push, ny2=p.y+uy*push;
           if(!isWall(grid,nx2,ny2,p.radius-2)){ p.x=nx2; p.y=ny2; } } } });
-      if(inp.fire) fireWeapon(state,p);
-      if(inp.special) useSuper(state,p);
+      // Ballspiel: Ball aufnehmen, mit Feuer schießen/passen, mit Super ein Power-Schuss
+      if(state.mode==='ball' && state.ball && !state.ball.ownerId && state.ball.kickCd<=0 && dist(p.x,p.y,state.ball.x,state.ball.y)<=p.radius+18){
+        state.ball.ownerId=p.id; state.ball.lastTouchId=p.id; state.ball.vx=0; state.ball.vy=0;
+        addEvent(state,'ballPickup',{x:p.x,y:p.y,playerId:p.id});
+      }
+      if(state.mode==='ball' && state.ball && state.ball.ownerId===p.id && (inp.fire||inp.special)){
+        if(p.ballKickCd<=0) shootBall(state,p,!!inp.special);
+      } else {
+        if(inp.fire) fireWeapon(state,p);
+        if(inp.special) useSuper(state,p);
+      }
       for(var gi=state.gems.length-1;gi>=0;gi--){ var gem=state.gems[gi];
         if(dist(p.x,p.y,gem.x,gem.y)<=40){
-          if(gem.cube && state.mode==='showdown'){ p.cubes++; p.hp=Math.min(p.maxHp*(1+p.cubes*0.18), p.hp+400); addEvent(state,'pickup',{x:p.x,y:p.y,kind:'cube',playerId:p.id}); state.gems.splice(gi,1); }
+          if(gem.cube && (state.mode==='showdown'||state.mode==='duo')){ p.cubes++; p.hp=Math.min(p.maxHp*(1+p.cubes*0.18), p.hp+400); addEvent(state,'pickup',{x:p.x,y:p.y,kind:'cube',playerId:p.id}); state.gems.splice(gi,1); }
           else if(!gem.cube && state.mode==='gems'){ p.gems++; p.gemsCollected++; addEvent(state,'pickup',{x:p.x,y:p.y,kind:'gem',playerId:p.id}); state.gems.splice(gi,1);
             p.superCharge=clamp(p.superCharge+6,0,100); }
         } }
@@ -1370,6 +1502,7 @@ body.mobile-mode #hud-debug{bottom:104px}
     }
 
     if(state.mode==='gems') recomputeGems(state);
+    if(state.mode==='ball') updateBall(state,dt);
     checkEnd(state);
     return state;
   }
@@ -1378,6 +1511,12 @@ body.mobile-mode #hud-debug{bottom:104px}
     var b=brawlerById(p.brawler);
     var home = p.team===0?{x:170,y:WORLD_H/2}:{x:WORLD_W-170,y:WORLD_H/2};
     if(state.mode==='showdown') home={x:WORLD_W/2,y:WORLD_H/2};
+    if(state.mode==='duo'){
+      // Wiederbelebung neben dem leben­den Teamkollegen (wie im Video: "Teammate back in")
+      var mate=null; state.players.forEach(function(pp){ if(pp.id!==p.id&&pp.team===p.team&&pp.alive) mate=pp; });
+      if(mate) home={x:mate.x+40,y:mate.y};
+      else if(p.spawnX!==undefined) home={x:p.spawnX,y:p.spawnY};
+    }
     var candidates=[home,{x:home.x,y:home.y-140},{x:home.x,y:home.y+140},{x:home.x,y:home.y-280},{x:home.x,y:home.y+280}];
     for(var i=0;i<candidates.length;i++){ var c=candidates[i];
       if(!isWall(mapById(state.mapId).grid,c.x,c.y,p.radius+4)){ p.x=clamp(c.x,60,WORLD_W-60); p.y=clamp(c.y,60,WORLD_H-60); break; } }
@@ -1405,7 +1544,8 @@ body.mobile-mode #hud-debug{bottom:104px}
       }),
       projectiles: state.projectiles.map(function(pr){ return {x:pr.x,y:pr.y,vx:pr.vx,vy:pr.vy,size:pr.size,color:pr.color,brawler:pr.brawler,big:pr.big}; }),
       gems: state.gems, zones: state.zones.map(function(z){ return {x:z.x,y:z.y,radius:z.radius,t:z.t}; }),
-      pending: state.pending.map(function(pd){ return {x:pd.x,y:pd.y,type:pd.type,t:pd.t,radius:pd.radius}; })
+      pending: state.pending.map(function(pd){ return {x:pd.x,y:pd.y,type:pd.type,t:pd.t,radius:pd.radius}; }),
+      ball: state.ball ? {x:state.ball.x,y:state.ball.y,vx:state.ball.vx,vy:state.ball.vy,ownerId:state.ball.ownerId,score:state.ball.score,kickCd:state.ball.kickCd} : null
     };
   }
   function fromSnapshot(snap){ return snap; }
@@ -2035,6 +2175,22 @@ body.mobile-mode #hud-debug{bottom:104px}
       ctx.beginPath(); ctx.moveTo(0,-44); ctx.lineTo(14,-20); ctx.lineTo(0,-4); ctx.lineTo(-14,-20); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
       ctx.font='bold 11px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText('GEM-MINE',0,38); ctx.restore();
     }
+    if(state.mode==='ball'){
+      var goalY=C.WORLD_H/2-102;
+      ctx.save();
+      ctx.globalAlpha=0.55; ctx.strokeStyle='#ffffff'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(C.WORLD_W/2,y0*C.TILE); ctx.lineTo(C.WORLD_W/2,y1*C.TILE+C.TILE); ctx.stroke();
+      ctx.beginPath(); ctx.arc(C.WORLD_W/2,C.WORLD_H/2,92,0,7); ctx.stroke(); ctx.globalAlpha=1;
+      // linkes Tor (blau) + rechtes Tor (rot) mit Netz
+      [[6,'#3a86ff'],[C.WORLD_W-70,'#ff006e']].forEach(function(gd){
+        ctx.fillStyle='rgba(255,255,255,0.88)'; rr(ctx,gd[0],goalY,64,204,8); ctx.fill();
+        ctx.strokeStyle=gd[1]; ctx.lineWidth=7; rr(ctx,gd[0]+3,goalY+3,58,198,6); ctx.stroke();
+        ctx.strokeStyle='rgba(90,90,120,0.35)'; ctx.lineWidth=1.5;
+        for(var gi=1;gi<6;gi++){ ctx.beginPath(); ctx.moveTo(gd[0]+gi*10,goalY+4); ctx.lineTo(gd[0]+gi*10,goalY+200); ctx.stroke(); }
+        for(var gj=1;gj<10;gj++){ ctx.beginPath(); ctx.moveTo(gd[0]+4,goalY+gj*20); ctx.lineTo(gd[0]+60,goalY+gj*20); ctx.stroke(); }
+      });
+      ctx.restore();
+    }
     for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='#') continue;
       var wx=tx*C.TILE, wy=ty*C.TILE;
       ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(wx+3,wy+9,C.TILE,C.TILE);
@@ -2086,6 +2242,20 @@ body.mobile-mode #hud-debug{bottom:104px}
       ctx.restore(); });
     var sorted=(state.players||[]).slice().sort(function(a,b){return a.y-b.y;});
     sorted.forEach(function(p){ if(p.alive||state.mode==='showdown'===false) drawPlayer(ctx,p,map,time,p.id===view.localId,state); });
+    if(state.ball && state.ball.x!==undefined){
+      var bl2=state.ball;
+      ctx.save(); ctx.translate(bl2.x,bl2.y);
+      ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0,13,17,6,0,0,7); ctx.fill();
+      if(bl2.ownerId){ var ow2=null; state.players.forEach(function(pp){ if(pp.id===bl2.ownerId) ow2=pp; });
+        if(ow2){ ctx.strokeStyle=ow2.team===0?'#3a86ff':'#ff006e'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(0,0,22+Math.sin(time*10)*2,0,7); ctx.stroke(); } }
+      ctx.fillStyle='#ffffff'; ctx.shadowColor='rgba(255,255,255,0.7)'; ctx.shadowBlur=10;
+      ctx.beginPath(); ctx.arc(0,0,15,0,7); ctx.fill(); ctx.shadowBlur=0;
+      ctx.fillStyle='#22223a';
+      ctx.beginPath(); ctx.arc(0,0,5.5,0,7); ctx.fill();
+      for(var bi=0;bi<5;bi++){ var ba=bi/5*Math.PI*2+time*0.6; ctx.beginPath(); ctx.arc(Math.cos(ba)*10,Math.sin(ba)*10,3.4,0,7); ctx.fill(); }
+      ctx.strokeStyle='rgba(30,30,60,0.55)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(0,0,15,0,7); ctx.stroke();
+      ctx.restore();
+    }
     for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='B') continue;
       var bx=tx*C.TILE, by=ty*C.TILE;
       var sw=Math.sin(time*1.8+tx*1.3+ty)*1.5;
@@ -3123,7 +3293,7 @@ function connectSocket(){
   socket.on('disconnect',function(){ setOnlineStatus(false,'Verbindung getrennt – Reconnect läuft…'); hasServerSession=false; if(G) setCenterMsg('📶 Verbindung verloren…','Reconnect läuft automatisch'); });
   socket.on('connect_error',function(){ setOnlineStatus(false,'Server nicht erreichbar (npm start nötig)'); });
   socket.on('lobby:stats',function(s){ serverStats=s; updateLobbyOnline(); broadcastTop(); });
-  socket.on('queue:status',function(s){ inQueue=s.position>0; $('queue-box').classList.toggle('hidden',!inQueue); $('queue-info').textContent=inQueue?('Modus: '+(C.MODES[s.mode]?C.MODES[s.mode].name:'')) :''; });
+  socket.on('queue:status',function(s){ inQueue=s.position>0; $('queue-box').classList.toggle('hidden',!inQueue); var tipEl=$('queue-tip'); if(inQueue){ var txt='Modus: '+(C.MODES[s.mode]?C.MODES[s.mode].name:''); if(s.found&&s.needed) txt+=' · Spieler gefunden: '+Math.min(s.found,s.needed)+'/'+s.needed; $('queue-info').textContent=txt; if(tipEl&&!tipEl.textContent){ var tips=['Teamwork gewinnt Spiele!','Bleib nicht in der Mitte stehen — nutze Deckung.','Sammle Power-Würfel, um stärker zu werden.','Supers sparst du dir für den richtigen Moment.','Im Busch bist du für Gegner unsichtbar.']; tipEl.textContent='TIPP: '+tips[Math.floor(Math.random()*tips.length)]; } } else { $('queue-info').textContent=''; if(tipEl) tipEl.textContent=''; } });
   socket.on('room:update',function(r){ onlineRoom=r; renderRoomBox(); });
   socket.on('room:error',function(r){ toast(esc(r.error||'Raumfehler'),'error'); sfx('error'); });
   socket.on('profile:update',function(data){
@@ -3150,6 +3320,7 @@ function connectSocket(){
       G.rawState=data.snap; // Legacy-Vollsnapshot (Fallback)
     }
     if(!G.rawState) return;
+    if(!G.vsShown && G.rawState.countdownStart>0){ G.vsShown=true; showVsSplash(G.rawState); }
     G.state=G.rawState; G.rawArrival=now;
     pushInterpSamples(G.rawState, now);
     G.pendingEvents=G.pendingEvents.concat(data.events||[]);
@@ -3240,7 +3411,7 @@ function renderLobby(){
   syncCurrencies();
   var modes=$('mode-grid'); modes.innerHTML='';
   Object.keys(C.MODES).forEach(function(k){
-    var m=C.MODES[k]; var icons={team:'⚔️',gems:'💎',showdown:'👤',heist:'🔐'};
+    var m=C.MODES[k]; var icons={team:'⚔️',gems:'💎',showdown:'👤',heist:'🔐',ball:'⚽',duo:'👬'};
     var d=document.createElement('button'); d.className='mode-card'+(lobbySel.mode===k?' selected':'');
     d.innerHTML='<div class="micon">'+icons[k]+'</div><h4>'+esc(m.name)+'</h4><p>'+esc(m.desc)+'</p><div class="meta">'+m.players+' Spieler · '+mmss(m.duration)+'</div>';
     d.addEventListener('click',function(){ lobbySel.mode=k; sfx('click'); renderLobby(); });
@@ -3344,6 +3515,7 @@ function startLocalGame(mode,mapId){
       particles:new window.BrawlRender.ParticleSystem(), input:makeInputState(), pendingEvents:[], lastTs:0, raf:0,
       camX:C.WORLD_W/2, camY:C.WORLD_H/2, W:window.innerWidth, H:window.innerHeight, dpr:1, lastCountdown:99, hudT:0, lastReward:null, emoteIdx:0, startStats:null, gemPickups:0 };
   enterGameScreen(); bindGameInputs();
+  showVsSplash(state);
   toast('🤖 Offline-Match gegen Bots gestartet');
 }
 function startOnlineGame(data){
@@ -3506,6 +3678,7 @@ function cleanupGameState(){
   stopGameLoop();
   $('hud').classList.add('hidden'); $('touch-controls').classList.add('hidden');
   $('pause-overlay').classList.add('hidden'); $('result-overlay').classList.add('hidden');
+  var vsEl=$('vs-overlay'); if(vsEl) vsEl.classList.add('hidden');
 }
 function quitMatch(){ cleanupGameState(); showScreen('lobby'); toast('Match verlassen. Zurück in der Lobby.'); }
 function togglePause(force){
@@ -3645,6 +3818,10 @@ function processEvents(events){
       case 'respawn': if(e.playerId===G.localId){ sfx('respawn'); G.particles.addEffect({type:'ring',x:e.x,y:e.y,radius:70,color:'#52d273',life:0.4}); } break;
       case 'dot': if(qual>0.5&&Math.random()<0.5) G.particles.burst(e.x,e.y,e.color||'#fff',2,70,0.35,3,0); break;
       case 'spark': G.particles.burst(e.x,e.y,e.color||'#ccc',3,120,0.2,2,80); break;
+      case 'goal': G.particles.burst(e.x,e.y,'#ffd60a',36,320,0.9,6,120); G.particles.burst(e.x,e.y,'#52d273',22,240,0.8,5,80); sfx('win'); setCenterMsg('⚽ TOR! '+e.score[0]+' : '+e.score[1]); setTimeout(function(){ if(G) setCenterMsg(''); },1800); break;
+      case 'ballPickup': if(e.playerId===G.localId) sfx('pickup'); break;
+      case 'ballKick': if(e.playerId!==G.localId) sfx('shoot'); break;
+      case 'powerShot': if(e.playerId!==G.localId) sfx('boom',{volume:0.7}); G.particles.burst(e.x,e.y,'#ff9f2e',8,180,0.3,4,0); break;
       case 'roundStart': sfx('go'); setCenterMsg('⚔️ LOS GEHT’S!'); setTimeout(function(){ if(G) setCenterMsg(''); },1400); break;
     }
   });
@@ -3652,6 +3829,26 @@ function processEvents(events){
 function findPlayerById(state,id){ if(!state||!state.players) return null; for(var i=0;i<state.players.length;i++) if(state.players[i].id===id) return state.players[i]; return null; }
 
 /* ===== Multiplayer v2: Delta anwenden, Prediction, Reconciliation, Interpolation ===== */
+function showVsSplash(state){
+  var el=$('vs-overlay'); if(!el||!state||!state.players) return;
+  function card(p){ var b=C.brawlerById(p.brawler); return '<div class="vs-card'+(p.id===G.localId?' me':'')+'"><div>'+esc(p.name)+(p.id===G.localId?' (Du)':'')+'</div><div class="vs-brawl" style="color:'+b.color+'">'+esc(b.name)+'</div></div>'; }
+  function col(players,label,color){ return '<div class="vs-col"><div class="vs-title" style="color:'+color+'">'+label+'</div>'+players.map(card).join('')+'</div>'; }
+  var html='';
+  var me=null; state.players.forEach(function(p){ if(p.id===G.localId) me=p; });
+  if(state.mode==='duo' && me){
+    var mates=state.players.filter(function(p){return p.team===me.team;});
+    var otherTeams={}; state.players.forEach(function(p){ if(p.team!==me.team) otherTeams[p.team]=true; });
+    var otherCount=Object.keys(otherTeams).length;
+    html='<div class="vs-title">DUO-SHOWDOWN</div><div class="vs-wrap">'+col(mates,'DEIN TEAM','#6db3ff')+'<div class="vs-mid">VS</div><div class="vs-col"><div class="vs-title" style="color:#ff7aa8">'+otherCount+' GEGNER-TEAMS</div>'+state.players.filter(function(p){return p.team!==me.team&&p.id===p.id;}).filter(function(p,idx,arr){return arr.findIndex(function(q){return q.team===p.team;})===idx;}).map(card).join('')+'</div></div>';
+  } else if(state.mode==='showdown' && me){
+    html='<div class="vs-title">SOLO-SHOWDOWN</div><div class="vs-wrap">'+col([me],'DU','#ffd60a')+'<div class="vs-mid">VS</div><div class="vs-col"><div class="vs-title" style="color:#ff7aa8">'+(state.players.length-1)+' GEGNER</div>'+state.players.filter(function(p){return p.id!==me.id;}).slice(0,3).map(card).join('')+'</div></div>';
+  } else {
+    var t0=state.players.filter(function(p){return p.team===0;}).slice(0,3), t1=state.players.filter(function(p){return p.team===1;}).slice(0,3);
+    html='<div class="vs-title">'+esc((C.MODES[state.mode]?C.MODES[state.mode].name:'MATCH').toUpperCase())+'</div><div class="vs-wrap">'+col(t0,'BLAU','#6db3ff')+'<div class="vs-mid">VS</div>'+col(t1,'ROT','#ff7aa8')+'</div>';
+  }
+  el.innerHTML=html; el.classList.remove('hidden');
+  setTimeout(function(){ el.classList.add('hidden'); },2400);
+}
 function applyNetDelta(d){
   var st=G.rawState; if(!st||!d) return;
   if(d.players){
@@ -3664,6 +3861,7 @@ function applyNetDelta(d){
   if(d.gems!==undefined) st.gems=d.gems;
   if(d.zones!==undefined) st.zones=d.zones;
   if(d.pending!==undefined) st.pending=d.pending;
+  if(d.ball!==undefined) st.ball=d.ball;
   if(d.safes!==undefined) st.safes=d.safes;
   if(d.scores!==undefined) st.scores=d.scores;
   if(d.gas!==undefined) st.gas=d.gas;
@@ -3851,7 +4049,7 @@ function drawGame(state){
   if(!canvas){ canvas=$('game-canvas'); ctx2d=canvas.getContext('2d'); }
   var w=G.W,h=G.H;
   var c3d=$('game-canvas3d');
-  if(is3DSetting() && window.BrawlRender3D && window.THREE){
+  if(is3DSetting() && G.mode!=='ball' && window.BrawlRender3D && window.THREE){ // Ballspiel läuft in 2D (Ball/Tore sind 2D gezeichnet)
     var ok3d=false;
     try{ ok3d=window.BrawlRender3D.init(c3d); }catch(e){ ok3d=false; console.error('BRAWL 3D init failed',e); }
     if(ok3d){
@@ -3921,6 +4119,19 @@ function updateHUD(state){
     var alive=state.players.filter(function(p){return p.alive;}).length;
     scores.innerHTML='<span class="score-chip gold">👥 '+alive+' übrig</span><span class="score-chip">⬢ '+lp.cubes+'</span>';
     obj.textContent=state.gas.active?'⚠️ Gas kommt! Zur Mitte!':'Letzter Überlebender gewinnt!';
+  } else if(state.mode==='duo'){
+    var teams={}; state.players.forEach(function(p){ teams[p.team]=teams[p.team]||p.alive||p.respawnT>0; });
+    var teamsLeft=Object.keys(teams).filter(function(t){return teams[t];}).length;
+    var mate=null; state.players.forEach(function(p){ if(p.id!==lp.id&&p.team===lp.team) mate=p; });
+    scores.innerHTML='<span class="score-chip gold">👬 '+teamsLeft+' Teams übrig</span><span class="score-chip">⬢ '+lp.cubes+'</span>';
+    if(!lp.alive && lp.respawnT>0) obj.textContent='💚 Teamkollege belebt dich in '+Math.ceil(lp.respawnT)+'s wieder…';
+    else if(mate && !mate.alive && mate.respawnT>0) obj.textContent='💚 Teamkollege ist in '+Math.ceil(mate.respawnT)+'s zurück!';
+    else obj.textContent=state.gas.active?'⚠️ Gas kommt! Zusammen bleiben!':'Letztes Team gewinnt!';
+  } else if(state.mode==='ball'){
+    var bs=(state.ball&&state.ball.score)||[0,0];
+    scores.innerHTML='<span class="score-chip blue">🔵 ⚽ '+bs[0]+'</span><span class="score-chip red">⚽ '+bs[1]+' 🔴</span>';
+    var hasBall=state.ball&&state.ball.ownerId===lp.id;
+    obj.textContent=hasBall?'⚽ Du hast den Ball! Schieß aufs Tor!':(state.ball&&state.ball.ownerId?'⚽ Ball wird gedribbelt…':'⚽ Schnapp dir den Ball in der Mitte!');
   }
 }
 function showResultRewards(reward){
@@ -3935,7 +4146,7 @@ function onMatchFinished(state){
   if(winner.type==='team'){ won=winner.team===lp.team; lost=!won; }
   if(winner.type==='player'){ won=winner.playerId===lp.id; lost=!won; }
   var rows=state.players.slice().sort(function(a,b){ return (b.kills-a.kills)||(b.damageDealt-a.damageDealt); });
-  if(state.mode==='showdown') rows=state.players.slice().sort(function(a,b){
+  if(state.mode==='showdown'||state.mode==='duo') rows=state.players.slice().sort(function(a,b){
     var aw=winner.playerId===a.id?1:0, bw=winner.playerId===b.id?1:0;
     return (bw-aw)||(((b.alive?1:0)-(a.alive?1:0)))||(b.kills-a.kills)||(b.hp-a.hp);
   });
@@ -3952,7 +4163,7 @@ function onMatchFinished(state){
   if(G.type==='local'){
     var coins=40+lp.kills*12+Math.round(lp.damageDealt/120)+(won?90:(lost?15:0));
     var xp=30+lp.kills*8+(won?60:0)+(G.mode==='gems'?(lp.gemsCollected||0)*6:0);
-    var trophies=0; if(won) trophies=G.mode==='showdown'?14:9; else if(lost) trophies=G.mode==='showdown'?(lp.kills>=3?0:-2):-4;
+    var trophies=0; if(won) trophies=(G.mode==='showdown'||G.mode==='duo')?14:9; else if(lost) trophies=(G.mode==='showdown'||G.mode==='duo')?(lp.kills>=3?0:-2):-4;
     profile.coins+=coins; profile.xp+=xp; profile.passXp=(profile.passXp||0)+xp; profile.trophies=Math.max(0,profile.trophies+trophies);
     profile.level=levelFromXp(profile.xp); profile.kills+=lp.kills; profile.deaths+=lp.deaths; profile.matches++; profile.totalDamage+=Math.round(lp.damageDealt);
     if(won) profile.wins++; else if(lost) profile.losses++; else profile.draws++;

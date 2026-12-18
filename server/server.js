@@ -480,6 +480,7 @@ function wireSnapshot(state) {
   snap.zones.forEach(z => { z.x = round2(z.x); z.y = round2(z.y); z.t = round2(z.t); });
   snap.pending.forEach(pd => { pd.x = round2(pd.x); pd.y = round2(pd.y); pd.t = round2(pd.t); });
   snap.safes.forEach(s => { s.hp = Math.round(s.hp); });
+  if (snap.ball) { snap.ball.x = round2(snap.ball.x); snap.ball.y = round2(snap.ball.y); snap.ball.vx = round2(snap.ball.vx); snap.ball.vy = round2(snap.ball.vy); snap.ball.kickCd = round2(snap.ball.kickCd); }
   if (snap.gas) snap.gas.radius = round2(snap.gas.radius);
   return snap;
 }
@@ -504,7 +505,7 @@ function computeDelta(prev, snap) {
     if (Object.keys(ch).length) pd[p.id] = ch;
   });
   if (Object.keys(pd).length) d.players = pd;
-  ['projectiles', 'gems', 'zones', 'pending', 'safes', 'scores', 'gas'].forEach(k => {
+  ['projectiles', 'gems', 'zones', 'pending', 'safes', 'scores', 'gas', 'ball'].forEach(k => {
     if (JSON.stringify(prev[k]) !== JSON.stringify(snap[k])) d[k] = snap[k];
   });
   ['timeLeft', 'countdownStart', 'finished', 'winner', 'endReason'].forEach(k => {
@@ -529,8 +530,8 @@ function grantRewards(io, match) {
     const coins = 40 + p.kills * 12 + Math.round(p.damageDealt / 120) + (won ? 90 : (lost ? 15 : 0));
     const xp = 30 + p.kills * 8 + (won ? 60 : 0) + (state.mode === 'gems' ? (p.gemsCollected || 0) * 6 : 0);
     let trophies = 0;
-    if (won) trophies = state.mode === 'showdown' ? 14 : 9;
-    else if (lost) trophies = state.mode === 'showdown' ? (p.kills >= 3 ? 0 : -2) : -4;
+    if (won) trophies = (state.mode === 'showdown' || state.mode === 'duo') ? 14 : 9;
+    else if (lost) trophies = (state.mode === 'showdown' || state.mode === 'duo') ? (p.kills >= 3 ? 0 : -2) : -4;
     const prof = user.profile;
     prof.coins += coins; prof.xp += xp; prof.passXp = (prof.passXp || 0) + xp;
     prof.trophies = Math.max(0, prof.trophies + trophies);
@@ -625,7 +626,7 @@ function emitQueueStatuses() {
   queues.forEach((list, key) => {
     list.forEach((e, i) => {
       const sock = io.sockets.sockets.get(e.socketId);
-      if (sock) sock.emit('queue:status', { position: i + 1, mode: e.meta.mode });
+      if (sock) sock.emit('queue:status', { position: i + 1, mode: e.meta.mode, found: list.length, needed: C.MODES[e.meta.mode].players });
     });
     void key;
   });
@@ -943,7 +944,7 @@ io.on('connection', socket => {
     if (!queues.has(key)) queues.set(key, []);
     queues.get(key).push({ socketId: socket.id, meta: m, enqueuedAt: Date.now() });
     socket.data.queueKey = key;
-    socket.emit('queue:status', { position: queues.get(key).length, mode: m.mode });
+    socket.emit('queue:status', { position: queues.get(key).length, mode: m.mode, found: queues.get(key).length, needed: C.MODES[m.mode].players });
   });
   socket.on('queue:leave', () => {
     removeFromQueue(socket.id);
