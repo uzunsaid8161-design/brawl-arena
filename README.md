@@ -215,17 +215,37 @@ keine Ads auf).
 ```
 BRAWL-ARENA/
   START-SERVER.bat          Doppelklick-Start (lokal)
-  build.js                  Baut core.js + Client-Versionen (server-url-Flag)
-  render.yaml               Render-Blueprint (optionaler 1-Klick-Deploy)
-  source/…EINZELDATEI.html  deine originale Spiel-Datei (unverändert)
+  build.js                  Baut Upload-Pakete aus client/ (server-url-Flag)
+  render.yaml               Render-Blueprint (1-Klick-Deploy inkl. Datenbank)
+  source/…EINZELDATEI.html  alte Einzeldatei (Archiv, wird nicht mehr gebaut)
+
+  client/                   GEPFLEGTE SPIEL-QUELLEN (Mehrdatei-Architektur)
+    index.html              Markup, verlinkt CSS/JS einzeln
+    css/style.css           alle Styles
+    js/config.js            Server-URL (vom Build pro Variante gesetzt)
+    js/core.js              Spielkern (Browser + Server, Single Source of Truth)
+    js/data.js              Shop/Skins/Katalog   js/audio.js   Sound
+    js/render.js            2D-Renderer           js/three.min.js  Three.js
+    js/render3d.js          3D-Renderer           js/main.js       Client-Logik
+    socket.io.min.js        Socket.IO-Client (vendored)
+
   server/
-    server.js               Multiplayer-Server (autoritativ)
-    core.js                 Spielkern (1:1 aus der Einzeldatei extrahiert)
+    server.js               Multiplayer-Server (autoritativ, Socket.IO)
+    core.js                 Weiterleitung auf ../client/js/core.js (Shim)
     test-local.js           End-to-End-Test (npm test)
     .env.example            Env-Vorlage
-    data/users.json         wird zur Laufzeit erzeugt (nicht einchecken!)
-  client/                   vom Server ausgeliefertes Spiel
-  dist/itch, dist/crazygames, *.zip   Upload-Pakete
+    data/users.json         nur lokal/Dateimodus (Render nutzt Postgres)
+
+  dist/
+    netlify/                Mehrdatei-Paket für Netlify Drop (wie client/)
+    itch/, crazygames/      Einzeldatei-Bundles für die Spieleportale
+    *.zip                   fertige Upload-ZIPs
 ```
+
+**Entwickeln:** Änderungen immer in `client/…` bzw. `server/server.js`
+machen — nie in `dist/` (wird gebaut) oder in der alten Einzeldatei.
+`node build.js --server-url=https://…` erzeugt daraus alle Upload-Pakete.
+Der Spielkern (`client/js/core.js`) läuft unverändert im Browser
+(`window.BrawlCore`) und im Node-Server (`server/core.js`-Shim).
 
 Viel Erfolg! ⚔️

@@ -1,153 +1,137 @@
 'use strict';
 /*
- * BRAWL ARENA - Build
- * Extrahiert den Spielkern (core.js) 1:1 aus der Einzeldatei fuer den
- * Node.js-Server und erzeugt die geupdateten Client-Versionen:
- *   client/index.html          (lokaler Server / eigener Server, URL = eigene Domain)
- *   dist/itch/index.html       (Upload-Paket fuer itch.io)
- *   dist/crazygames/index.html (Upload-Paket fuer CrazyGames, inkl. SDK-Hooks)
- *   dist/netlify/index.html    (Netlify Drop: ohne --server-url = Offline gegen Bots,
- *                               mit --server-url = Multiplayer ueber externen Server)
+ * BRAWL ARENA - Build (Mehrdatei-Architektur)
+ * =====================================================================
+ * GEPFLEGTE QUELLEN (hier wird entwickelt):
+ *   client/index.html        Markup (verlinkt CSS/JS einzeln)
+ *   client/css/style.css     alle Styles
+ *   client/js/config.js      Server-URL (wird pro Variante gesetzt)
+ *   client/js/core.js        Spielkern (Browser + Node-Server, Single Source)
+ *   client/js/data.js        Shop/Skins/Karten-Katalog (Client)
+ *   client/js/audio.js       Sound/Synth
+ *   client/js/render.js      2D-Renderer
+ *   client/js/three.min.js   Three.js (3D)
+ *   client/js/render3d.js    3D-Renderer
+ *   client/js/main.js        Client-Logik (UI, Steuerung, Online)
+ *   server/server.js         Multiplayer-Server (Socket.IO, autoritativ)
  *
- * Geaendert wird im Client nur:
- *   1. Socket.IO-Client wird geladen (socket.io.min.js liegt daneben).
- *   2. socketUrl() nutzt window.BRAWL_SERVER_URL (eine Zeile, oben im HTML).
+ * BUILD-Ausgabe:
+ *   dist/itch/index.html             Einzeldatei-Bundle (CSS/JS eingebettet)
+ *   dist/crazygames/index.html       Einzeldatei-Bundle + CrazyGames-SDK-Hooks
+ *   dist/netlify/                    Mehrdatei-Paket (Ordner 1:1 wie client/,
+ *                                    nur js/config.js mit Server-URL)
  * Server-URL setzen:  node build.js --server-url=https://DEIN-SERVER.example.com
+ * Ohne --server-url: itch/CrazyGames mit Platzhalter, Netlify offline (Bots).
+ * Die lokale client/ wird vom Server direkt ausgeliefert (kein Build nötig).
+ * =====================================================================
  */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
+const CLIENT = path.join(ROOT, 'client');
 const serverUrlArg = (process.argv.find(a => a.startsWith('--server-url=')) || '').split('=')[1] || '';
 const SERVER_URL_PUBLIC = serverUrlArg || 'https://DEIN-SERVER-HIER.example.com';
 
-const sourceCandidates = [
-  path.join(ROOT, 'source', 'BRAWL-ARENA-EINZELDATEI.html'),
-  'C:\\Users\\said\\Downloads\\BRAWL-ARENA-EINZELDATEI.html'
-];
-const sourcePath = sourceCandidates.find(p => fs.existsSync(p));
-if (!sourcePath) {
-  console.error('FEHLER: BRAWL-ARENA-EINZELDATEI.html nicht gefunden (source/ oder Downloads).');
+const JS_ORDER = ['core', 'data', 'audio', 'render', 'three.min', 'render3d', 'main'];
+const templatePath = path.join(CLIENT, 'index.html');
+const cssPath = path.join(CLIENT, 'css', 'style.css');
+if (!fs.existsSync(templatePath) || !fs.existsSync(cssPath)) {
+  console.error('FEHLER: client/index.html oder client/css/style.css fehlt.');
   process.exit(1);
 }
-const html = fs.readFileSync(sourcePath, 'utf8');
-console.log('Quelle:', sourcePath, '(' + html.length + ' Zeichen)');
-
-// ---------- 1) Core extrahieren (erster <script>-Block = public/js/core.js) ----------
-const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-if (blocks.length < 7) {
-  console.error('FEHLER: unerwartete Struktur - nur ' + blocks.length + ' Script-Bloecke gefunden.');
+const template = fs.readFileSync(templatePath, 'utf8');
+const css = fs.readFileSync(cssPath, 'utf8');
+const jsByName = {};
+JS_ORDER.forEach(name => {
+  const p = path.join(CLIENT, 'js', name + '.js');
+  if (!fs.existsSync(p)) { console.error('FEHLER: client/js/' + name + '.js fehlt.'); process.exit(1); }
+  jsByName[name] = fs.readFileSync(p, 'utf8');
+});
+const socketIoPath = path.join(CLIENT, 'socket.io.min.js');
+if (!fs.existsSync(socketIoPath)) {
+  console.error('FEHLER: client/socket.io.min.js fehlt (im server-Ordner "npm install" ausführen und Datei kopieren, oder aus server/node_modules/socket.io-client/dist/socket.io.min.js übernehmen).');
   process.exit(1);
 }
-const coreCode = blocks[0].trim();
-if (!coreCode.includes('BrawlCore') || !coreCode.includes('createMatch')) {
-  console.error('FEHLER: erster Script-Block ist nicht der Spielkern.');
-  process.exit(1);
+
+function configContent(serverUrl, offlineOnly) {
+  return 'window.BRAWL_SERVER_URL=' + JSON.stringify(serverUrl || '') + ';' +
+    (offlineOnly ? 'window.BRAWL_OFFLINE_ONLY=true;' : '') +
+    '/* Server-Adresse - wird von build.js pro Variante gesetzt */\n';
 }
-fs.mkdirSync(path.join(ROOT, 'server'), { recursive: true });
-fs.writeFileSync(
-  path.join(ROOT, 'server', 'core.js'),
-  '// Automatisch aus der Einzeldatei extrahiert (build.js) - NICHT von Hand aendern.\n' + coreCode + '\n'
-);
-console.log('server/core.js geschrieben (' + coreCode.length + ' Zeichen)');
 
-// ---------- 2) Client patchen ----------
-function patchClient(input, serverUrl, variant) {
-  let out = input;
-  let warn = [];
-
-  const marker = '<!-- Socket.IO wird im Multiplayer vom Server geladen; diese Einzeldatei läuft offline gegen Bots. -->';
-  if (!out.includes(marker)) warn.push('Socket.IO-Marker-Kommentar nicht gefunden');
-  const netlifyOffline = variant === 'netlify' && !serverUrl;
-  const inject =
-    '<script>window.BRAWL_SERVER_URL=' + JSON.stringify(serverUrl) + ';' +
-    (netlifyOffline ? 'window.BRAWL_OFFLINE_ONLY=true;' : '') +
-    '/* ^^^ SERVER-URL hier eintragen (fuer Netlify/itch.io/CrazyGames noetig) */</script>\n' +
-    '<script src="./socket.io.min.js"></script>';
-  out = out.replace(marker, inject);
-
-  if (netlifyOffline) {
-    // Netlify Drop ohne Server-URL: nicht sinnlos gegen die eigene (statische)
-    // Domain verbinden, sondern direkt im Offline-Modus (gegen Bots) starten.
+function applyMainPatches(mainCode, variant, offlineOnly) {
+  let out = mainCode;
+  if (offlineOnly) {
+    // Statisches Hosting ohne Server: direkt offline starten statt sinnlos zu verbinden
     const guard = 'function connectSocket(){ if(window.BRAWL_OFFLINE_ONLY){ setOnlineStatus(false,\'Offline-Modus - Spiel gegen Bots\'); return; }';
-    if (!out.includes('function connectSocket(){')) warn.push('connectSocket() nicht gefunden (Netlify-Offliner-Guard)');
+    if (!out.includes('function connectSocket(){')) console.warn('  WARNUNG: connectSocket() nicht gefunden (Netlify-Offliner-Guard)');
     out = out.replace('function connectSocket(){', guard);
   }
-
-  const oldSocketUrl = [
-    'function socketUrl(){',
-    "  if(location.protocol.indexOf('http')===0) return location.origin;",
-    "  return 'http://localhost:3000';",
-    '}'
-  ].join('\n');
-  const newSocketUrl = [
-    'function socketUrl(){',
-    "  if(window.BRAWL_SERVER_URL) return window.BRAWL_SERVER_URL; // itch.io/CrazyGames: fester Multiplayer-Server",
-    "  if(location.protocol.indexOf('http')===0) return location.origin; // eigener Server (lokal/Deploy)",
-    "  return 'http://localhost:3000'; // Datei direkt geoeffnet",
-    '}'
-  ].join('\n');
-  if (!out.includes(oldSocketUrl)) warn.push('socketUrl()-Block nicht gefunden');
-  out = out.replace(oldSocketUrl, newSocketUrl);
-
   if (variant === 'crazygames') {
-    const sdk =
-      '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n' +
-      '<script>(function(){try{if(window.CrazyGamesSDK){window.CrazyGamesSDK.init().then(function(){try{window.CrazyGamesSDK.game.loadingFinished();}catch(e){}}).catch(function(){});' +
-      'window.__cgStart=function(){try{window.CrazyGamesSDK.game.gameplayStart();}catch(e){}};' +
-      'window.__cgStop=function(){try{window.CrazyGamesSDK.game.gameplayStop();}catch(e){}};}}catch(e){}})();</script>\n</head>';
-    if (!out.includes('</head>')) warn.push('</head> nicht gefunden (CrazyGames-SDK)');
-    out = out.replace('</head>', sdk);
-
     const hooks = [
       ['function startLocalGame(mode,mapId){\n  stopGameLoop();', 'function startLocalGame(mode,mapId){\n  stopGameLoop(); if(window.__cgStart)window.__cgStart();'],
       ['function startOnlineGame(data){\n  stopGameLoop();', 'function startOnlineGame(data){\n  stopGameLoop(); if(window.__cgStart)window.__cgStart();'],
       ['function onMatchFinished(state){', 'function onMatchFinished(state){ if(window.__cgStop)window.__cgStop();']
     ];
     hooks.forEach(([a, b]) => {
-      if (!out.includes(a)) warn.push('CrazyGames-Hook nicht gefunden: ' + a.slice(0, 40));
+      if (!out.includes(a)) console.warn('  WARNUNG: CrazyGames-Hook nicht gefunden: ' + a.slice(0, 40));
       out = out.replace(a, b);
     });
   }
-  warn.forEach(w => console.warn('  WARNUNG:', w));
   return out;
 }
 
-// ---------- 3) Socket.IO-Client kopieren ----------
-function findSocketIoClient() {
-  const base = path.join(ROOT, 'server', 'node_modules', 'socket.io-client', 'dist');
-  for (const name of ['socket.io.min.js', 'socket.io.js']) {
-    const p = path.join(base, name);
-    if (fs.existsSync(p)) return p;
+function bundleHtml(serverUrl, variant) {
+  const offlineOnly = !serverUrlArg && variant === 'netlify';
+  let out = template;
+  if (!out.includes('<link rel="stylesheet" href="./css/style.css">')) console.warn('  WARNUNG: CSS-Link im Template nicht gefunden');
+  out = out.replace('<link rel="stylesheet" href="./css/style.css">', '<style>\n' + css + '\n</style>');
+  if (!out.includes('<script src="./js/config.js"></script>')) console.warn('  WARNUNG: config.js-Tag im Template nicht gefunden');
+  out = out.replace('<script src="./js/config.js"></script>',
+    '<script>' + configContent(serverUrl, offlineOnly) + '</script>');
+  JS_ORDER.forEach(name => {
+    const tag = '<script src="./js/' + name + '.js"></script>';
+    if (!out.includes(tag)) { console.warn('  WARNUNG: Script-Tag fehlt: ' + tag); return; }
+    const code = name === 'main' ? applyMainPatches(jsByName[name], variant, offlineOnly) : jsByName[name];
+    out = out.replace(tag, '<script>\n' + code + '\n</script>');
+  });
+  if (variant === 'crazygames') {
+    const sdk =
+      '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n' +
+      '<script>(function(){try{if(window.CrazyGamesSDK){window.CrazyGamesSDK.init().then(function(){try{window.CrazyGamesSDK.game.loadingFinished();}catch(e){}}).catch(function(){});' +
+      'window.__cgStart=function(){try{window.CrazyGamesSDK.game.gameplayStart();}catch(e){}};' +
+      'window.__cgStop=function(){try{window.CrazyGamesSDK.game.gameplayStop();}catch(e){}};}}catch(e){}})();</script>\n</head>';
+    if (!out.includes('</head>')) console.warn('  WARNUNG: </head> nicht gefunden (CrazyGames-SDK)');
+    out = out.replace('</head>', sdk);
   }
-  return null;
-}
-const sioClient = findSocketIoClient();
-if (!sioClient) {
-  console.warn('WARNUNG: socket.io-client nicht gefunden. Erst im server-Ordner ausfuehren: npm install');
+  return out;
 }
 
-function writeClient(dir, content) {
+function writeBundle(dir, html) {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'index.html'), content);
-  if (sioClient) {
-    fs.copyFileSync(sioClient, path.join(dir, 'socket.io.min.js'));
-    console.log('  ', path.relative(ROOT, dir), 'index.html + socket.io.min.js');
-  } else {
-    console.log('  ', path.relative(ROOT, dir), 'index.html (socket.io.min.js FEHLT - npm install ausfuehren!)');
-  }
+  fs.writeFileSync(path.join(dir, 'index.html'), html);
+  fs.copyFileSync(socketIoPath, path.join(dir, 'socket.io.min.js'));
+  console.log('  ', path.relative(ROOT, dir), 'index.html (Bundle) + socket.io.min.js');
 }
 
-console.log('Client-Versionen:');
-writeClient(path.join(ROOT, 'client'), patchClient(html, '', 'local'));
-writeClient(path.join(ROOT, 'dist', 'itch'), patchClient(html, SERVER_URL_PUBLIC, 'itch'));
-writeClient(path.join(ROOT, 'dist', 'crazygames'), patchClient(html, SERVER_URL_PUBLIC, 'crazygames'));
-// Netlify: ohne --server-url Offline-Paket (sofort spielbar, gegen Bots),
-// mit --server-url volles Multiplayer-Paket gegen den externen Server.
-writeClient(path.join(ROOT, 'dist', 'netlify'), patchClient(html, serverUrlArg, 'netlify'));
+function writeMultiFile(dir, serverUrl) {
+  const offlineOnly = !serverUrlArg;
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(CLIENT, dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'js', 'config.js'), configContent(serverUrl, offlineOnly));
+  if (offlineOnly) {
+    const mainPath = path.join(dir, 'js', 'main.js');
+    fs.writeFileSync(mainPath, applyMainPatches(fs.readFileSync(mainPath, 'utf8'), 'netlify', true));
+  }
+  console.log('  ', path.relative(ROOT, dir), '(Mehrdatei-Paket)' + (offlineOnly ? ' OFFLINE gegen Bots' : ' Multiplayer über ' + serverUrl));
+}
 
-console.log('\nFertig. Server-URL fuer itch.io/CrazyGames/Netlify: ' + SERVER_URL_PUBLIC);
-console.log(serverUrlArg
-  ? 'Netlify-Paket: Multiplayer ueber ' + serverUrlArg
-  : 'Netlify-Paket: OFFLINE (gegen Bots). Fuer Multiplayer: node build.js --server-url=https://DEIN-SERVER');
-console.log('Neu bauen mit eigener URL:  node build.js --server-url=https://dein-server.example.com');
+console.log('Build aus client/ (Mehrdatei-Quelle):');
+writeBundle(path.join(ROOT, 'dist', 'itch'), bundleHtml(SERVER_URL_PUBLIC, 'itch'));
+writeBundle(path.join(ROOT, 'dist', 'crazygames'), bundleHtml(SERVER_URL_PUBLIC, 'crazygames'));
+writeMultiFile(path.join(ROOT, 'dist', 'netlify'), serverUrlArg);
+
+console.log('\nFertig. Server-URL für Uploads: ' + SERVER_URL_PUBLIC);
+console.log('Neu bauen:  node build.js --server-url=https://dein-server.example.com');
+console.log('Lokal spielen: einfach START-SERVER.bat (Server liefert client/ direkt aus).');
