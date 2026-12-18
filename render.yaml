@@ -1,0 +1,25 @@
+# Render-Blueprint fuer den BRAWL ARENA Multiplayer-Server
+# Verwendung: Repository auf GitHub hochladen -> render.com -> New -> Blueprint
+# -> diese Datei wird erkannt. Danach "Apply".
+#
+# Hinweis Daten-Persistenz: Im kostenlosen Plan gibt es keine Persistent Disk,
+# Konten/Fortschritt (server/data/users.json) gehen bei einem Redeploy verloren
+# (das Spiel bleibt trotzdem spielbar, Gaeste werden neu angelegt).
+# Fuer dauerhafte Speicherung: Render-Instanz auf kostenpflichtig stellen,
+# hier einen "disk"-Block (mountPath /var/data) ergaenzen und die Env-Variable
+# DATA_FILE=/var/data/users.json setzen (Details in der README).
+services:
+  - type: web
+    name: brawl-arena-server
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BRAWL_FILL_WAIT_MS
+        value: "6000"
+      - key: CORS_ORIGIN
+        value: "*"
