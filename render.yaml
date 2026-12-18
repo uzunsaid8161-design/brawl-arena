@@ -11,6 +11,7 @@
 services:
   - type: web
     name: brawl-arena-server
+    plan: free
     runtime: node
     rootDir: server
     buildCommand: npm install
