@@ -11,7 +11,7 @@
 (function (global) {
   'use strict';
 
-  var TILE = 48, COLS = 32, ROWS = 20;
+  var TILE = 48, COLS = 44, ROWS = 28; // groessere Karten (vorher 32x20): mehr Platz, Spieler sehen weniger von der Umgebung
   var WORLD_W = TILE * COLS, WORLD_H = TILE * ROWS;
 
   /* ================= KAEMPFER (12) ================= */
@@ -43,7 +43,7 @@
     for(y=0;y<ROWS;y++){ g[y][0]='#'; g[y][COLS-1]='#'; }
     function rect(list,ch){ (list||[]).forEach(function(r){ var rx,ry; for(ry=r[1];ry<r[1]+r[3];ry++) for(rx=r[0];rx<r[0]+r[2];rx++) if(rx>0&&ry>0&&rx<COLS-1&&ry<ROWS-1) g[ry][rx]=ch; }); }
     rect(map.walls,'#'); rect(map.bushes,'B'); rect(map.water,'~'); rect(map.lava,'^');
-    [[3,4],[3,10],[3,15],[COLS-4,4],[COLS-4,10],[COLS-4,15]].forEach(function(s){
+    [[3,4],[3,Math.floor(ROWS/2)],[3,ROWS-5],[COLS-4,4],[COLS-4,Math.floor(ROWS/2)],[COLS-4,ROWS-5]].forEach(function(s){
       for(var yy=s[1]-1;yy<=s[1]+1;yy++) for(var xx=s[0]-1;xx<=s[0]+1;xx++)
         if(xx>0&&yy>0&&xx<COLS-1&&yy<ROWS-1) g[yy][xx]='.';
     });
@@ -96,7 +96,16 @@
       bushes:[[11,5,2,2],[19,13,2,2],[6,9,2,1],[24,10,2,1]],
       water:[[14,9,4,2]], lava:[], decor:'lamp', seed:83 }
   ];
-  MAPS.forEach(function(m){ m.walls=symW(m.walls); m.bushes=symW(m.bushes); m.water=symW(m.water); m.lava=symW(m.lava); m.grid=buildGrid(m); });
+  // Karten-Layouts wurden für 32x20 entworfen -> proportional auf 44x28 skalieren (vor dem Spiegeln, bleibt symmetrisch)
+  function scaleRects(list){
+    return (list||[]).map(function(r){
+      var x=Math.round(r[0]*COLS/32), y=Math.round(r[1]*ROWS/20);
+      var w=Math.max(1,Math.round(r[2]*COLS/32)), h=Math.max(1,Math.round(r[3]*ROWS/20));
+      x=clamp(x,1,COLS-1-w); y=clamp(y,1,ROWS-1-h);
+      return [x,y,w,h];
+    });
+  }
+  MAPS.forEach(function(m){ m.walls=symW(scaleRects(m.walls)); m.bushes=symW(scaleRects(m.bushes)); m.water=symW(scaleRects(m.water)); m.lava=symW(scaleRects(m.lava)); m.grid=buildGrid(m); });
   function mapById(id){ for(var i=0;i<MAPS.length;i++) if(MAPS[i].id===id) return MAPS[i]; return MAPS[0]; }
 
   var MODES = {
@@ -162,8 +171,8 @@
         pts.push({ x: WORLD_W/2 + Math.cos(a)*(WORLD_W/2-180), y: WORLD_H/2 + Math.sin(a)*(WORLD_H/2-150) }); }
       return pts;
     }
-    var left=[{x:150,y:220},{x:150,y:WORLD_H/2},{x:150,y:WORLD_H-220}];
-    var right=[{x:WORLD_W-150,y:220},{x:WORLD_W-150,y:WORLD_H/2},{x:WORLD_W-150,y:WORLD_H-220}];
+    var left=[{x:170,y:WORLD_H/2-240},{x:170,y:WORLD_H/2},{x:170,y:WORLD_H/2+240}];
+    var right=[{x:WORLD_W-170,y:WORLD_H/2-240},{x:WORLD_W-170,y:WORLD_H/2},{x:WORLD_W-170,y:WORLD_H/2+240}];
     var perTeam=Math.ceil(n/2);
     for(i=0;i<perTeam;i++) pts.push({x:left[i%3].x, y:left[i%3].y, team:0});
     for(i=0;i<perTeam;i++) pts.push({x:right[i%3].x, y:right[i%3].y, team:1});
@@ -199,7 +208,7 @@
       safes: mode==='heist' ? [ {team:0,x:210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true}, {team:1,x:WORLD_W-210,y:WORLD_H/2,hp:22000,maxHp:22000,alive:true} ] : [],
       scores:{ teamKills:[0,0], teamGems:[0,0], countdown:10, countdownTeam:-1 },
       ball: mode==='ball' ? { x:WORLD_W/2, y:WORLD_H/2, vx:0, vy:0, ownerId:null, lastTouchId:null, score:[0,0], kickCd:1 } : null,
-      gas:{ radius: 1300, active:false },
+      gas:{ radius: Math.round(Math.max(WORLD_W,WORLD_H)*0.95), active:false },
       gemSpawnT: 2, finished:false, winner:null, endReason:'', events:[], tick:0,
       countdownStart: (cfg.countdownStart!==undefined?cfg.countdownStart:3)
     };
@@ -687,7 +696,7 @@
     var map=mapById(state.mapId), grid=map.grid;
 
     if(state.mode==='showdown' || state.mode==='duo'){
-      if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*7.5); }
+      if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*10.5); }
     }
     if(state.mode==='gems'){
       state.gemSpawnT-=dt;
