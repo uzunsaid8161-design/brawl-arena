@@ -2,12 +2,12 @@
 # Verwendung: Repository auf GitHub hochladen -> render.com -> New -> Blueprint
 # -> diese Datei wird erkannt. Danach "Apply".
 #
-# Hinweis Daten-Persistenz: Im kostenlosen Plan gibt es keine Persistent Disk,
-# Konten/Fortschritt (server/data/users.json) gehen bei einem Redeploy verloren
-# (das Spiel bleibt trotzdem spielbar, Gaeste werden neu angelegt).
-# Fuer dauerhafte Speicherung: Render-Instanz auf kostenpflichtig stellen,
-# hier einen "disk"-Block (mountPath /var/data) ergaenzen und die Env-Variable
-# DATA_FILE=/var/data/users.json setzen (Details in der README).
+# Daten-Persistenz: Konten/Fortschritt werden in der unten definierten
+# Postgres-Datenbank (Plan "free") gespeichert. Die DATABASE_URL wird vom
+# Blueprint automatisch an den Server gegeben - nichts von Hand eintragen.
+# Hinweis: Kostenlose Render-Postgres-Datenbanken laufen 30 Tage und muessen
+# danach im Dashboard erneuert werden (sonst Datenverlust). Ohne Datenbank
+# faellt der Server auf server/data/users.json zurueck (fluechtig im Gratis-Plan).
 services:
   - type: web
     name: brawl-arena-server
@@ -24,3 +24,10 @@ services:
         value: "6000"
       - key: CORS_ORIGIN
         value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: brawl-arena-db
+          property: connectionString
+databases:
+  - name: brawl-arena-db
+    plan: free
