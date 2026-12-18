@@ -157,7 +157,12 @@ function defaultServerProfile(name) {
 function publicProfile(user) {
   const p = deepClone(user.profile);
   p.level = Math.floor(Math.max(0, p.xp) / 500) + 1;
+  p.accountType = user.isGuest ? 'gast' : 'konto';
   return p;
+}
+function setPassword(user, password) {
+  user.passSalt = crypto.randomBytes(16).toString('hex');
+  user.passHash = crypto.scryptSync(password, user.passSalt, 64).toString('hex');
 }
 
 const usersById = new Map();       // id -> user
@@ -165,25 +170,104 @@ const usersByName = new Map();     // nameLower (nur Konten) -> user
 const usersByToken = new Map();    // tokenHash -> user
 let saveTimer = null;
 
-function loadUsers() {
-  try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-      (raw.users || []).forEach(u => {
-        if (!u || !u.id || !u.profile) return;
-        // fehlende Felder defensiv mit Defaults auffuellen
-        u.profile = Object.assign(defaultServerProfile(u.profile.name), u.profile);
-        usersById.set(u.id, u);
-        if (!u.isGuest && u.nameLower) usersByName.set(u.nameLower, u);
-        if (u.tokenHash) usersByToken.set(u.tokenHash, u);
-      });
-      console.log('[daten] ' + usersById.size + ' Benutzer geladen (' + DATA_FILE + ')');
+function registerLoadedUser(u) {
+  if (!u || !u.id || !u.profile) return;
+  // fehlende Felder defensiv mit Defaults auffuellen
+  u.profile = Object.assign(defaultServerProfile(u.profile.name), u.profile);
+  usersById.set(u.id, u);
+  if (!u.isGuest && u.nameLower) usersByName.set(u.nameLower, u);
+  // Tokens pro Gerät (Migration vom alten Einzel-Token-Feld)
+  if (!Array.isArray(u.tokens)) u.tokens = u.tokenHash ? [u.tokenHash] : [];
+  u.tokens.forEach(h => usersByToken.set(h, u));
+  u.tokenHash = u.tokens.length ? u.tokens[u.tokens.length - 1] : null;
+}
+function loadUsersFromFile() {
+  const users = [];
+  if (fs.existsSync(DATA_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    (raw.users || []).forEach(u => { if (u) users.push(u); });
+  }
+  return users;
+}
+
+/* ---------- Persistenz: Datei (lokal) oder Postgres (Render, DATABASE_URL) ----------
+ * Auf Render (Gratis-Tier) ist das Dateisystem fluechtig: users.json wuerde bei
+ * Sleep/Restart/Deploy verloren gehen. Mit DATABASE_URL (Render Postgres, gratis)
+ * bleiben Konten/Fortschritt dauerhaft erhalten. Ohne DATABASE_URL: Datei wie bisher. */
+const DATABASE_URL = process.env.DATABASE_URL || '';
+let pgStore = null;
+let pgSaveQueue = Promise.resolve();
+
+function createPgStore(pool) {
+  return {
+    async ensureTable() {
+      await pool.query('CREATE TABLE IF NOT EXISTS brawl_users (id TEXT PRIMARY KEY, name_lower TEXT, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+    },
+    async loadAll() {
+      const r = await pool.query('SELECT data FROM brawl_users');
+      return (r.rows || []).map(row => (typeof row.data === 'string' ? JSON.parse(row.data) : row.data));
+    },
+    async saveAll(users) {
+      for (const u of users) {
+        await pool.query(
+          'INSERT INTO brawl_users (id, name_lower, data, updated_at) VALUES ($1, $2, $3::jsonb, now()) ' +
+          'ON CONFLICT (id) DO UPDATE SET name_lower = EXCLUDED.name_lower, data = EXCLUDED.data, updated_at = now()',
+          [u.id, u.nameLower || null, JSON.stringify(u)]
+        );
+      }
     }
+  };
+}
+
+async function loadUsers() {
+  if (DATABASE_URL) {
+    try {
+      const { Pool } = require('pg');
+      const pool = new Pool({
+        connectionString: DATABASE_URL,
+        ssl: process.env.PGSSLMODE === 'require' ? { rejectUnauthorized: false } : false,
+        connectionTimeoutMillis: 15000
+      });
+      pool.on('error', e => console.error('[daten] PG-Pool-Fehler:', e.message));
+      pgStore = createPgStore(pool);
+      await pgStore.ensureTable();
+      const loaded = await pgStore.loadAll();
+      if (loaded.length) {
+        loaded.forEach(registerLoadedUser);
+        console.log('[daten] ' + usersById.size + ' Benutzer aus Postgres geladen');
+      } else {
+        // Migration: Spielstand aus einer vorhandenen users.json einmalig uebernehmen
+        const fromFile = loadUsersFromFile();
+        if (fromFile.length) {
+          fromFile.forEach(registerLoadedUser);
+          await saveUsersNow();
+          console.log('[daten] ' + fromFile.length + ' Benutzer aus users.json in Postgres migriert');
+        } else {
+          console.log('[daten] Postgres verbunden (noch keine Benutzer)');
+        }
+      }
+      return;
+    } catch (e) {
+      console.error('[daten] Postgres nicht erreichbar, falle auf Datei zurueck:', e.message);
+      pgStore = null;
+    }
+  }
+  try {
+    loadUsersFromFile().forEach(registerLoadedUser);
+    if (usersById.size) console.log('[daten] ' + usersById.size + ' Benutzer geladen (' + DATA_FILE + ')');
   } catch (e) {
     console.error('[daten] users.json konnte nicht gelesen werden:', e.message);
   }
 }
 function saveUsersNow() {
+  if (pgStore) {
+    const snapshot = [...usersById.values()].map(u => deepClone(u));
+    const store = pgStore;
+    pgSaveQueue = pgSaveQueue.then(() => store.saveAll(snapshot)).catch(e => {
+      console.error('[daten] Postgres-Speichern fehlgeschlagen:', e.message);
+    });
+    return pgSaveQueue;
+  }
   try {
     fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     const tmp = DATA_FILE + '.tmp';
@@ -192,6 +276,7 @@ function saveUsersNow() {
   } catch (e) {
     console.error('[daten] Speichern fehlgeschlagen:', e.message);
   }
+  return Promise.resolve();
 }
 function saveUsersSoon() {
   if (saveTimer) return;
@@ -199,18 +284,28 @@ function saveUsersSoon() {
 }
 
 function issueToken(user) {
-  if (user.tokenHash) usersByToken.delete(user.tokenHash);
+  // Neues Gerät = neuer Token; andere Geräte (Tokens) bleiben gültig (Multi-Device)
+  if (!Array.isArray(user.tokens)) user.tokens = user.tokenHash ? [user.tokenHash] : [];
   const token = crypto.randomBytes(24).toString('hex');
-  user.tokenHash = sha256(token);
-  usersByToken.set(user.tokenHash, user);
+  const hash = sha256(token);
+  user.tokens.push(hash);
+  while (user.tokens.length > 6) { const old = user.tokens.shift(); usersByToken.delete(old); }
+  user.tokenHash = hash;
+  usersByToken.set(hash, user);
   return token;
+}
+function revokeToken(user, hash) {
+  if (!user || !hash || !Array.isArray(user.tokens)) return;
+  user.tokens = user.tokens.filter(h => h !== hash);
+  usersByToken.delete(hash);
+  user.tokenHash = user.tokens.length ? user.tokens[user.tokens.length - 1] : null;
 }
 function createUser(name, isGuest, password) {
   const now = Date.now();
   const user = {
     id: rndId('u_'), nameLower: isGuest ? '' : name.toLowerCase(),
     isGuest: !!isGuest, createdAt: now, lastSeenAt: now,
-    passSalt: null, passHash: null,
+    passSalt: null, passHash: null, tokens: [], tokenHash: null,
     profile: defaultServerProfile(name)
   };
   if (password) {
@@ -624,7 +719,7 @@ app.use((req, res, next) => {
   next();
 });
 app.get('/health', (req, res) => {
-  res.json({ ok: true, online: io.sockets.sockets.size, matches: matches.size, totalMatches: totalMatchesPlayed, uptime: Math.round(process.uptime()) });
+  res.json({ ok: true, online: io.sockets.sockets.size, matches: matches.size, totalMatches: totalMatchesPlayed, uptime: Math.round(process.uptime()), storage: pgStore ? 'postgres' : 'datei', users: usersById.size });
 });
 // Socket.IO-Clientdatei als Fallback (falls client/socket.io.min.js fehlt)
 app.get('/socket.io.min.js', (req, res) => {
@@ -657,17 +752,27 @@ function ensureSession(socket, nameHint) {
   const token = issueToken(user);
   socket.data.userId = user.id;
   socket.data.token = token;
+  socket.data.tokenHash = user.tokenHash;
   saveUsersSoon();
   return user;
 }
-function attachSession(socket, user) {
+function attachSession(socket, user, reuseToken) {
   socket.data.userId = user.id;
   user.lastSeenAt = Date.now();
   saveUsersSoon();
-  return issueToken(user);
+  if (reuseToken) {
+    // Resume mit vorhandener Geräte-Sitzung: gleicher Token bleibt gültig (kein Rotieren nötig)
+    socket.data.token = reuseToken;
+    socket.data.tokenHash = sha256(reuseToken);
+    return reuseToken;
+  }
+  const token = issueToken(user);
+  socket.data.token = token;
+  socket.data.tokenHash = user.tokenHash;
+  return token;
 }
-function authAck(socket, user, cb) {
-  const token = attachSession(socket, user);
+function authAck(socket, user, cb, reuseToken) {
+  const token = attachSession(socket, user, reuseToken);
   if (cb) cb({ ok: true, token, profile: publicProfile(user) });
 }
 function lobbyMetaFor(socket, meta) {
@@ -703,9 +808,48 @@ io.on('connection', socket => {
     const pw = data && data.password;
     if (!data || name.length < 2) return reply({ ok: false, error: 'Name zu kurz (mind. 2 Zeichen).' });
     if (typeof pw !== 'string' || pw.length < 4) return reply({ ok: false, error: 'Passwort muss mind. 4 Zeichen haben.' });
-    if (usersByName.has(name.toLowerCase())) return reply({ ok: false, error: 'Name schon vergeben. Bitte einloggen oder anderen Namen waehlen.' });
-    const user = createUser(name, false, pw);
+    const lower = name.toLowerCase();
+    const existing = usersByName.get(lower);
+    let user = getUser(socket);
+    if (existing && existing !== user) {
+      return reply({ ok: false, error: 'Name schon vergeben. Bitte mit „Anmelden“ einloggen oder anderen Namen waehlen.' });
+    }
+    if (!user) {
+      user = createUser(name, false, pw);
+    } else if (user.isGuest) {
+      // Gast -> Konto: Fortschritt bleibt komplett erhalten (kein Neubeginn!)
+      user.isGuest = false;
+      user.nameLower = lower;
+      usersByName.set(lower, user);
+      setPassword(user, pw);
+      user.profile.name = name;
+    } else {
+      // bereits eingeloggt: Passwort auf den neuen Wert setzen
+      setPassword(user, pw);
+    }
+    // Aktueller Client-Stand (z. B. Offline-Fortschritt vor der Registrierung) wird sanitisiert uebernommen
+    if (data.profile && typeof data.profile === 'object') {
+      mergeProfileSync(user, data.profile);
+      if (data.profile.passPremium === true) user.profile.passPremium = true;
+      if (isFiniteNum(data.profile.totalDamage)) user.profile.totalDamage = Math.max(user.profile.totalDamage || 0, clamp(int(data.profile.totalDamage, 0), 0, 1000000000));
+    }
+    user.profile.name = name;
+    user.lastSeenAt = Date.now();
+    saveUsersSoon();
     authAck(socket, user, cb);
+  });
+  socket.on('auth:logout', (data, cb) => {
+    const reply = (r) => { if (cb) cb(r); };
+    const user = getUser(socket);
+    if (user) {
+      // nur dieses Gerät abmelden (andere Geräte bleiben eingeloggt)
+      revokeToken(user, socket.data.tokenHash || user.tokenHash);
+      saveUsersSoon();
+    }
+    socket.data.userId = null;
+    socket.data.token = null;
+    socket.data.tokenHash = null;
+    reply({ ok: true });
   });
   socket.on('auth:login', (data, cb) => {
     const reply = (r) => { if (cb) cb(r); };
@@ -721,7 +865,7 @@ io.on('connection', socket => {
     const tok = data && data.token;
     const user = tok ? usersByToken.get(sha256(tok)) : null;
     if (!user) return reply({ ok: false, error: 'Sitzung nicht gefunden.' });
-    authAck(socket, user, cb);
+    authAck(socket, user, cb, tok);
   });
 
   /* ---------- Profil ---------- */
@@ -948,7 +1092,6 @@ io.on('connection', socket => {
 });
 
 /* ============================ LOOPS ============================ */
-loadUsers();
 let lastLoopTs = Date.now();
 setInterval(() => {
   const now = Date.now();
@@ -968,16 +1111,17 @@ setInterval(() => {
 }, 5000);
 
 /* ============================ START ============================ */
-function start() {
+async function start() {
+  await loadUsers(); // erst Daten laden (Datei oder Postgres), dann lauschen
   httpServer.listen(PORT, HOST, () => {
     console.log('\nBRAWL ARENA Server laeuft: http://' + HOST + ':' + PORT);
     console.log('Spiel: http://localhost:' + PORT + '/   Health: http://localhost:' + PORT + '/health');
-    console.log('Daten: ' + DATA_FILE + ' | Fill-Wartezeit: ' + FILL_WAIT_MS + 'ms | Test-Fast-Finish: ' + TEST_FAST_FINISH);
+    console.log('Daten: ' + (pgStore ? 'Postgres (DATABASE_URL)' : DATA_FILE) + ' | Fill-Wartezeit: ' + FILL_WAIT_MS + 'ms | Test-Fast-Finish: ' + TEST_FAST_FINISH);
   });
 }
-function shutdown(signal) {
+async function shutdown(signal) {
   console.log('\n[' + signal + '] Server wird beendet, Daten werden gespeichert...');
-  saveUsersNow();
+  try { await Promise.race([saveUsersNow(), new Promise(r => setTimeout(r, 5000))]); } catch (e) {}
   httpServer.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }
@@ -991,6 +1135,6 @@ module.exports = {
   _internals: {
     computeDelta, wireSnapshot, mergeProfileSync, findShopItem,
     createUser, publicProfile, usersById, usersByName, sanitizeName,
-    matches, queues, rooms, C
+    createPgStore, matches, queues, rooms, C
   }
 };

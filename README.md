@@ -70,12 +70,13 @@ Start, dauerhaft online nach ggf. „Aufwachen“).
    denselben Werten.
 3. Unter **Environment** musst du nichts ändern (Defaults sind gesetzt).
    Optional `BRAWL_FILL_WAIT_MS` (Standard 6000).
-4. **Daten-Persistenz (optional, nur kostenpflichtig):** Im kostenlosen Plan
-   gibt es keine Persistent Disk — Konten/Fortschritt gehen bei einem
-   Redeploy verloren (spielbar bleibt es trotzdem). Für dauerhafte Speicherung
-   die Instanz auf kostenpflichtig stellen, einen Disk mit Mount Path
-   `/var/data` anlegen und `DATA_FILE=/var/data/users.json` als Env-Variable
-   setzen (Details als Kommentar in der `render.yaml`).
+4. **Daten-Persistenz:** Die `render.yaml` definiert zusätzlich eine
+   kostenlose **Postgres-Datenbank** (`brawl-arena-db`, Plan `free`) und setzt
+   `DATABASE_URL` automatisch auf den Server. Konten/Fortschritt werden darin
+   gespeichert und überleben Sleep/Restart/Redeploys. (Kostenlose Render-
+   Datenbanken laufen 30 Tage und müssen dann im Dashboard erneuert werden.)
+   Der `/health`-Endpoint zeigt `"storage":"postgres"`, wenn die Datenbank
+   aktiv ist, sonst `"datei"` (lokal, `server/data/users.json`).
 5. Nach dem Deploy bekommst du eine URL wie
    `https://brawl-arena-server.onrender.com` → das ist deine **Server-URL**.
    Test: `https://…/health` muss `{"ok":true,…}` zeigen.
@@ -201,9 +202,12 @@ keine Ads auf).
   `BRAWL_FILL_WAIT_MS` mit Bots auf — außer „Ohne Bots“ ist im Spiel
   deaktiviert. Dann einfach in einem zweiten Browser/Fenster zweites Spiel
   starten oder Raum-Code teilen.
-- **Konten sind plötzlich weg:** `DATA_FILE` zeigt auf flüchtigen Speicher —
-  Persistent Disk einrichten (siehe Render-Schritt 5) bzw. bei VPS darauf
-  achten, dass `server/data/users.json` erhalten bleibt.
+- **Konten sind plötzlich weg:** Läuft der Server im Datei-Modus
+  (`/health` zeigt `"storage":"datei"`) statt Postgres, ist die Datei auf
+  Render flüchtig. Blueprint-Sync ausführen, damit `DATABASE_URL` gesetzt
+  wird. Außerdem laufen kostenlose Render-Datenbanken nach 30 Tagen ab —
+  im Dashboard erneuern, sonst neu anlegen. Bei VPS darauf achten, dass
+  `server/data/users.json` erhalten bleibt (oder `DATABASE_URL` setzen).
 - **Port schon belegt:** `PORT=3001` setzen (Env) und `http://localhost:3001` öffnen.
 
 ## Projektstruktur

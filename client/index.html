@@ -465,16 +465,18 @@ body.mobile-mode #hud-debug{bottom:104px}
       <h3>🏆 Pokal-Meilensteine</h3><div id="trophy-ladder" class="ladder"></div>
     </div>
     <div class="panel">
-      <h3>👤 Online-Konto (Server-Speicher)</h3>
+      <h3>👤 Dein Konto — Fortschritt sicher gespeichert</h3>
       <p class="hint" id="account-status">Verbinde mit dem Server…</p>
       <label>Name <input id="auth-name" maxlength="16" placeholder="Dein Name"></label>
-      <label>Passwort <input id="auth-pass" type="password" placeholder="Passwort (min. 4)"></label>
+      <label>Passwort <input id="auth-pass" type="password" placeholder="Passwort (mind. 4 Zeichen)"></label>
+      <label class="hint" style="display:block;margin-top:6px"><input type="checkbox" onchange="document.getElementById('auth-pass').type=this.checked?'text':'password'"> Passwort anzeigen</label>
       <div class="row-btns">
-        <button class="btn btn-primary" id="btn-register">Registrieren</button>
-        <button class="btn btn-secondary" id="btn-login">Einloggen</button>
+        <button class="btn btn-primary" id="btn-register">📝 Konto erstellen</button>
+        <button class="btn btn-secondary" id="btn-login">🔑 Anmelden</button>
       </div>
-      <button class="btn btn-secondary wide" id="btn-guest">Als Gast auf Server spielen</button>
-      <p class="hint">Gast- &amp; Konto-Fortschritt wird serverseitig gespeichert (data/users.json). Lokal wird immer zusätzlich im Browser gespeichert.</p>
+      <button class="btn btn-secondary wide" id="btn-guest">🎮 Als Gast spielen (ohne Konto)</button>
+      <button class="btn btn-danger wide" id="btn-logout">Abmelden (dieses Gerät)</button>
+      <p class="hint">✅ Mit einem Konto wird dein Fortschritt in der <b>Server-Datenbank</b> gespeichert — auch nach Neustart und auf anderen Geräten mit deinem Login. Als Gast zählt der Stand nur in diesem Browser + Gast-Sicherung auf dem Server. <b>Passwort vergessen?</b> Ohne E-Mail kann es leider nicht zurückgesetzt werden — dann einfach ein neues Konto machen.</p>
       <h3>✏️ Spielername</h3>
       <div class="row-btns"><input id="profile-name-input" maxlength="16"><button class="btn btn-primary" id="btn-save-name">Speichern</button></div>
     </div>
@@ -2976,7 +2978,7 @@ function renderProfile(){
     return '<div class="rung'+(reached?' reached':'')+(isNext?' next':'')+'"><span>'+(reached?'✅':'🔒')+' '+fmt(m)+' Pokale</span><span>'+rewardTxt[i]+'</span></div>';
   }).join('');
   $('profile-name-input').value=profile.name;
-  $('account-status').textContent = hasServerSession ? '✅ Online-Konto aktiv: '+profile.name+' (Fortschritt wird serverseitig gespeichert)' : (socket&&socket.connected ? 'Als Gast verbunden – Fortschritt wird auch lokal gespeichert.' : '⚠️ Kein Server verbunden. Spiel lokal oder starte den Server (npm start), dann sind Online-Modus & Konto aktiv.');
+  $('account-status').textContent = (hasServerSession && profile.accountType==='konto') ? '✅ Angemeldet als '+profile.name+' — Fortschritt wird sicher in der Server-Datenbank gespeichert.' : (hasServerSession ? '🎮 Gast-Modus: Fortschritt wird lokal und auf dem Server gesichert. Erstelle oben ein Konto, damit er dauerhaft erhalten bleibt.' : (socket&&socket.connected ? 'Verbinde als Gast…' : '⚠️ Kein Server verbunden. Spiele lokal gegen Bots oder warte, bis der Online-Server antwortet.'));
 }
 $('btn-save-name').addEventListener('click',function(){
   var n=$('profile-name-input').value.trim().slice(0,16); if(n.length<2){ toast('Name zu kurz','error'); return; }
@@ -3167,6 +3169,7 @@ function applyServerProfile(p,mode){
   if(mode==='exact'){ profile.coins=p.coins|0; profile.gems=p.gems|0; profile.trophies=p.trophies|0; profile.xp=p.xp|0; profile.wins=p.wins|0; profile.losses=p.losses|0; profile.draws=p.draws|0; profile.kills=p.kills|0; profile.deaths=p.deaths|0; profile.matches=p.matches|0; }
   else { profile.xp=Math.max(profile.xp,p.xp|0); profile.trophies=Math.max(profile.trophies,p.trophies|0); profile.wins=Math.max(profile.wins,p.wins|0); profile.losses=Math.max(profile.losses,p.losses|0); profile.matches=Math.max(profile.matches,p.matches|0); profile.kills=Math.max(profile.kills,p.kills|0); profile.deaths=Math.max(profile.deaths,p.deaths|0); }
   profile.level=levelFromXp(profile.xp);
+  if(p.accountType) profile.accountType=p.accountType; // 'gast' | 'konto'
   if(p.selectedBrawler && C.brawlerById(p.selectedBrawler).id===p.selectedBrawler && mode==='exact') profile.selectedBrawler=p.selectedBrawler;
   function union(a,b){ var out=a.slice(); (b||[]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); }); return out; }
   profile.ownedBrawlers=union(profile.ownedBrawlers,p.ownedBrawlers||[]).filter(function(x){return C.brawlerById(x).id===x;});
@@ -3202,15 +3205,19 @@ function broadcastTop(){ if(socket&&socket.connected) socket.emit('profile:get')
 
 $('btn-register').addEventListener('click',function(){
   var n=$('auth-name').value.trim(), pw=$('auth-pass').value;
-  if(!socket||!socket.connected) return toast('Kein Server verbunden','error');
-  socket.emit('auth:register',{name:n,password:pw},function(res){
+  if(!socket||!socket.connected) return toast('Kein Server verbunden – Konto kann erst erstellt werden, wenn der Server online ist.','error');
+  if(n.length<2) return toast('Bitte gib einen Namen mit mind. 2 Zeichen ein.','error');
+  if(pw.length<4) return toast('Passwort muss mind. 4 Zeichen lang sein.','error');
+  socket.emit('auth:register',{name:n,password:pw,profile:{coins:profile.coins,gems:profile.gems,trophies:profile.trophies,xp:profile.xp,wins:profile.wins,losses:profile.losses,draws:profile.draws,kills:profile.kills,deaths:profile.deaths,matches:profile.matches,totalDamage:profile.totalDamage||0,ownedBrawlers:profile.ownedBrawlers,selectedBrawler:profile.selectedBrawler,skinsOwned:profile.skinsOwned,skinSelected:profile.skinSelected,cardsOwned:profile.cardsOwned,cardSelected:profile.cardSelected,emotesOwned:profile.emotesOwned,passXp:profile.passXp||0,passPremium:!!profile.passPremium,passClaimedFree:profile.passClaimedFree||[],passClaimedPremium:profile.passClaimedPremium||[]}},function(res){
     if(res&&res.ok){ hasServerSession=true; try{if(res.token)localStorage.setItem(TOKEN_KEY,res.token);}catch(e){} applyServerProfile(res.profile,'exact'); profile.name=res.profile.name; saveProfile(); syncProfileToServer(); syncCurrencies(); renderProfile(); toast('✅ Konto erstellt! Fortschritt wird serverseitig gespeichert.','good'); sfx('unlock'); }
     else toast(esc((res&&res.error)||'Fehler'),'error');
   });
 });
 $('btn-login').addEventListener('click',function(){
   var n=$('auth-name').value.trim(), pw=$('auth-pass').value;
-  if(!socket||!socket.connected) return toast('Kein Server verbunden','error');
+  if(!socket||!socket.connected) return toast('Kein Server verbunden – Anmelden geht erst, wenn der Server online ist.','error');
+  if(n.length<2) return toast('Bitte gib deinen Kontonamen ein.','error');
+  if(pw.length<4) return toast('Bitte gib dein Passwort (mind. 4 Zeichen) ein.','error');
   socket.emit('auth:login',{name:n,password:pw},function(res){
     if(res&&res.ok){ hasServerSession=true; try{if(res.token)localStorage.setItem(TOKEN_KEY,res.token);}catch(e){} var keepSettings=profile.settings; profile=defaultProfile(); profile.settings=keepSettings; applyServerProfile(res.profile,'exact'); saveProfile(); syncCurrencies(); renderProfile(); toast('👋 Eingeloggt als <b>'+esc(profile.name)+'</b>','good'); }
     else toast(esc((res&&res.error)||'Login fehlgeschlagen'),'error');
@@ -3219,6 +3226,13 @@ $('btn-login').addEventListener('click',function(){
 $('btn-guest').addEventListener('click',function(){
   if(!socket||!socket.connected) return toast('Kein Server verbunden','error');
   socket.emit('auth:guest',{name:profile.name},function(res){ if(res&&res.ok){ hasServerSession=true; try{if(res.token)localStorage.setItem(TOKEN_KEY,res.token);}catch(e){} applyServerProfile(res.profile,'initial'); syncProfileToServer(); toast('Gast-Sitzung auf Server aktiv','good'); renderProfile(); } });
+});
+$('btn-logout').addEventListener('click',function(){
+  if(socket&&socket.connected){ try{socket.emit('auth:logout',{},function(){});}catch(e){} try{socket.disconnect();}catch(e){} }
+  hasServerSession=false;
+  try{localStorage.removeItem(TOKEN_KEY);}catch(e){}
+  toast('Abgemeldet. Seite lädt neu als Gast…');
+  setTimeout(function(){ location.reload(); },400);
 });
 
 /* ================= LOBBY ================= */
