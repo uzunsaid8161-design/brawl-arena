@@ -102,8 +102,8 @@
       water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:97 },
     { id:'blender-arena', name:'Blender Arena', desc:'Von Blender gebaut: Heuballen, Kisten, Büsche und offene Tore an beiden Enden.', theme:'park',
       colors:{ floorA:'#57a05a', floorB:'#4c9150', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
-      walls:[[6,3,1,4],[6,13,1,4],[11,2,3,1],[11,17,3,1],[11,6,2,1],[11,13,2,1],[16,4,1,2],[16,14,1,2],[4,9,2,1],[26,9,2,1]],
-      bushes:[[9,5,2,2],[21,12,2,2],[9,12,2,2],[21,5,2,2],[14,8,2,1],[16,11,2,1]],
+      walls:[[6,4,1,3],[6,13,1,3],[11,3,3,1],[11,16,3,1],[11,7,2,1],[11,12,2,1],[15,5,2,1],[15,14,2,1],[4,9,2,1],[26,9,2,1]],
+      bushes:[[8,6,2,2],[8,12,2,2],[14,8,4,1],[14,11,4,1]],
       water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:101 }
   ];
   // Karten-Layouts wurden für 32x20 entworfen -> proportional auf 44x28 skalieren (vor dem Spiegeln, bleibt symmetrisch)
