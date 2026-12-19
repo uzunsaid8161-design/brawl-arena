@@ -389,7 +389,10 @@ body.mobile-mode #hud-debug{bottom:104px}
 
 /* === Menu-Hero, Tagesserie, News, Buffies, Meister-Abzeichen, Raum-Chat (nach Video-Vorlage) === */
 .menu-hero{position:relative;text-align:center;margin:6px 0 2px}
-.menu-hero canvas.brawler-portrait{width:132px;height:132px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:heroBob 2.6s ease-in-out infinite alternate}
+.menu-hero .brawler-portrait{width:132px;height:132px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:heroBob 2.6s ease-in-out infinite alternate}
+img.brawler-portrait{object-fit:contain}
+.brawler-card.locked img.brawler-portrait{filter:grayscale(1) brightness(.6)}
+.quick-b.locked img.brawler-portrait{filter:grayscale(1) brightness(.6)}
 @keyframes heroBob{from{transform:translateY(0)}to{transform:translateY(-8px)}}
 .hero-name{font-size:26px;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .hero-sub{color:var(--muted);font-weight:800}

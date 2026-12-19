@@ -123,8 +123,12 @@ function syncCurrencies(){
 function orbHTML(b,skin){
   return '<canvas class="brawler-portrait" width="180" height="180" data-brawler="'+esc(b.id)+'" data-primary="'+esc((skin&&skin.primary)||'')+'" data-dark="'+esc((skin&&skin.dark)||'')+'" data-accent="'+esc((skin&&skin.accent)||'')+'"></canvas>';
 }
+// Blender-Porträt (PNG, transparent). Gleiche CSS-Klassen wie das Canvas-Porträt -> Größen pro Kontext bleiben.
+function portraitHTML(b){
+  return '<img class="brawler-portrait" src="./portraits/'+esc(b.id)+'.png" alt="'+esc(b.name)+'" loading="lazy" onerror="this.style.display=\'none\'">';
+}
 function refreshPortraits(scope){
-  $$('.brawler-portrait:not([data-drawn])', scope||document).forEach(function(cv){
+  $$('canvas.brawler-portrait:not([data-drawn])', scope||document).forEach(function(cv){
     cv.dataset.drawn='1';
     var skin=cv.dataset.primary?{primary:cv.dataset.primary,dark:cv.dataset.dark,accent:cv.dataset.accent}:null;
     try{ window.BrawlRender.drawPortrait(cv.getContext('2d'),180,180,cv.dataset.brawler,skin,Math.random()*6); }catch(e){}
@@ -135,14 +139,14 @@ function renderMenu(){
   var heroEl=$('menu-hero');
   if(heroEl){
     var hb=C.brawlerById(profile.selectedBrawler);
-    heroEl.innerHTML='<span class="xp-chip xp1">+5 XP</span><span class="xp-chip xp2">+5 XP</span><span class="xp-chip xp3">+5 XP</span><span class="xp-chip xp4">+5 XP</span>'+orbHTML(hb,selectedSkinObj(hb.id))+'<div class="hero-name">'+esc(hb.name)+'</div><div class="hero-sub">'+esc(hb.title)+' · '+esc(hb.rarity)+' · 🏆 '+fmt(profile.trophies)+'</div>';
+    heroEl.innerHTML='<span class="xp-chip xp1">+5 XP</span><span class="xp-chip xp2">+5 XP</span><span class="xp-chip xp3">+5 XP</span><span class="xp-chip xp4">+5 XP</span>'+portraitHTML(hb)+'<div class="hero-name">'+esc(hb.name)+'</div><div class="hero-sub">'+esc(hb.title)+' · '+esc(hb.rarity)+' · 🏆 '+fmt(profile.trophies)+'</div>';
     try{ refreshPortraits(heroEl); }catch(e){}
   }
   var row=$('hero-row'); row.innerHTML='';
   var list=[C.brawlerById(profile.selectedBrawler)].concat(C.BRAWLERS.filter(function(b){return b.id!==profile.selectedBrawler && b.starter;}).slice(0,3)).concat(C.BRAWLERS.filter(function(b){return b.id!==profile.selectedBrawler && !b.starter && profile.ownedBrawlers.indexOf(b.id)>=0;}).slice(0,1));
   list.slice(0,5).forEach(function(b){
     var d=document.createElement('div'); d.className='hero-brawler';
-    d.innerHTML=orbHTML(b,selectedSkinObj(b.id))+'<span>'+esc(b.name)+'</span>';
+    d.innerHTML=portraitHTML(b)+'<span>'+esc(b.name)+'</span>';
     d.addEventListener('click',function(){ selectedDetailBrawler=b.id; showScreen('brawlers'); });
     row.appendChild(d);
   });
@@ -166,7 +170,7 @@ function renderBrawlers(){
   blist.forEach(function(b){
     var owned=profile.ownedBrawlers.indexOf(b.id)>=0;
     var card=document.createElement('div'); card.className='brawler-card'+(b.id===selectedDetailBrawler?' selected':'')+(owned?'':' locked');
-    card.innerHTML=orbHTML(b,selectedSkinObj(b.id))+'<h4>'+esc(b.name)+'</h4><div class="rar" style="color:'+rarityColor(b.rarity)+'">'+esc(b.rarity.toUpperCase())+'</div><div class="lock">'+(owned?(profile.selectedBrawler===b.id?'✓ Aktiv':'Freigeschaltet'):(b.costGems?'💎 '+b.costGems:'🪙 '+fmt(b.costCoins)))+'</div>';
+    card.innerHTML=portraitHTML(b)+'<h4>'+esc(b.name)+'</h4><div class="rar" style="color:'+rarityColor(b.rarity)+'">'+esc(b.rarity.toUpperCase())+'</div><div class="lock">'+(owned?(profile.selectedBrawler===b.id?'✓ Aktiv':'Freigeschaltet'):(b.costGems?'💎 '+b.costGems:'🪙 '+fmt(b.costCoins)))+'</div>';
     card.addEventListener('click',function(){ selectedDetailBrawler=b.id; sfx('click'); renderBrawlers(); });
     grid.appendChild(card);
   });
@@ -180,7 +184,7 @@ function renderBrawlers(){
     var has=profile.skinsOwned.indexOf(s.id)>=0, active=(profile.skinSelected[b.id]===s.id);
     return '<button class="skin-chip'+(active?' active':'')+'" data-skin="'+s.id+'"><span class="mini-orb" style="background:radial-gradient(circle at 32% 28%,#fff8,'+s.primary+' 45%,'+s.dark+')"></span>'+esc(s.name.replace(b.name+' ',''))+'<span>'+(has?(active?'✓ Aktiv':'Wählen'):(s.cur==='gems'?'💎'+s.gems:'🪙'+fmt(s.price)))+'</span></button>';
   }).join('');
-  detail.innerHTML=orbHTML(b,selectedSkinObj(b.id))+'<h3>'+esc(b.name)+'</h3><div class="title">'+esc(b.title)+' · '+esc(b.rarity)+'</div><p>'+esc(b.desc)+'</p>'
+  detail.innerHTML=portraitHTML(b)+'<h3>'+esc(b.name)+'</h3><div class="title">'+esc(b.title)+' · '+esc(b.rarity)+'</div><p>'+esc(b.desc)+'</p>'
     +bar('Leben',b.hp,8500,'#52d273')+bar('Tempo',b.speed,330,'#4cc9f0')+bar('Reichweite',b.range,780,'#ffd60a')+bar('Schaden',b.dmg*(b.pellets||1),1600,'#ef476f')
     +'<div class="super-box"><b>✦ Super: '+esc(b.superName)+'</b><br>'+esc(b.superDesc)+'<br><span class="hint">Lädt durch Treffer. Leertaste zum Auslösen.</span></div>'
     +'<div style="text-align:center;margin-top:14px">'+priceBtn+'</div>'
@@ -281,7 +285,7 @@ function renderShop(){
   }
   if(shopTab==='brawlers'){
     C.BRAWLERS.forEach(function(b){ var item=findItemClient('brawler',b.id);
-      card('<div class="visual">'+orbHTML(b,selectedSkinObj(b.id))+'</div><h4>'+esc(b.name)+'</h4><p>'+esc(b.title)+' · '+esc(b.desc)+'</p>','brawler',b.id,item,itemOwned('brawler',b.id),profile.selectedBrawler===b.id); });
+      card('<div class="visual">'+portraitHTML(b)+'</div><h4>'+esc(b.name)+'</h4><p>'+esc(b.title)+' · '+esc(b.desc)+'</p>','brawler',b.id,item,itemOwned('brawler',b.id),profile.selectedBrawler===b.id); });
   } else if(shopTab==='skins'){
     D.SKINS.forEach(function(s){ var b=C.brawlerById(s.brawlerId);
       card('<div class="visual">'+orbHTML(b,s)+'</div><h4>'+esc(s.name)+'</h4><p>Neuer Look für<br>'+esc(b.name)+'</p>','skin',s.id,s,itemOwned('skin',s.id),profile.skinSelected[s.brawlerId]===s.id); });
@@ -354,7 +358,7 @@ function renderProfile(){
   syncCurrencies();
   var b=C.brawlerById(profile.selectedBrawler);
   var cardDef=D.CARDS.filter(function(c){return c.id===profile.cardSelected;})[0]||D.CARDS[0];
-  $('profile-card-panel').innerHTML='<div class="big-player-card" style="background:linear-gradient(150deg,'+cardDef.c1+','+cardDef.c2+')">'+orbHTML(b,selectedSkinObj(b.id))+'<h3>'+esc(profile.name)+'</h3><div>Level '+profile.level+' · '+esc(b.name)+'</div><div class="troph">🏆 '+fmt(profile.trophies)+' <span style="color:'+rankInfo(profile.trophies).color+'">· '+rankInfo(profile.trophies).name+'</span></div><div class="hint" style="color:#fff">XP: '+fmt(profile.xp%500)+' / 500 bis Level '+(profile.level+1)+'</div></div>'
+  $('profile-card-panel').innerHTML='<div class="big-player-card" style="background:linear-gradient(150deg,'+cardDef.c1+','+cardDef.c2+')">'+portraitHTML(b)+'<h3>'+esc(profile.name)+'</h3><div>Level '+profile.level+' · '+esc(b.name)+'</div><div class="troph">🏆 '+fmt(profile.trophies)+' <span style="color:'+rankInfo(profile.trophies).color+'">· '+rankInfo(profile.trophies).name+'</span></div><div class="hint" style="color:#fff">XP: '+fmt(profile.xp%500)+' / 500 bis Level '+(profile.level+1)+'</div></div>'
     +'<div class="stat-grid"><div class="stat-cell"><b>'+profile.wins+'</b><span>Siege</span></div><div class="stat-cell"><b>'+profile.matches+'</b><span>Matches</span></div><div class="stat-cell"><b>'+profile.kills+'</b><span>Eliminierungen</span></div><div class="stat-cell"><b>'+profile.deaths+'</b><span>Tode</span></div><div class="stat-cell"><b>'+(profile.matches?Math.round(profile.wins/profile.matches*100):0)+'%</b><span>Siegquote</span></div><div class="stat-cell"><b>'+fmt(profile.totalDamage||0)+'</b><span>Schaden gesamt</span></div></div>';
   $('profile-stats').innerHTML='';
   (function(){
@@ -663,7 +667,7 @@ function renderLobby(){
   C.BRAWLERS.forEach(function(b){
     var owned=profile.ownedBrawlers.indexOf(b.id)>=0;
     var btn=document.createElement('button'); btn.className='quick-b'+(profile.selectedBrawler===b.id?' selected':'')+(owned?'':' locked');
-    btn.innerHTML=orbHTML(b,selectedSkinObj(b.id))+'<div>'+esc(b.name)+(owned?'':' 🔒')+'</div>';
+    btn.innerHTML=portraitHTML(b)+'<div>'+esc(b.name)+(owned?'':' 🔒')+'</div>';
     btn.addEventListener('click',function(){
       if(!owned){ selectedDetailBrawler=b.id; showScreen('brawlers'); return; }
       profile.selectedBrawler=b.id; saveProfile(); syncProfileToServer(); sfx('click'); renderLobby(); syncCurrencies();
