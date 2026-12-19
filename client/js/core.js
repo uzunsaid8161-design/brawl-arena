@@ -11,7 +11,7 @@
 (function (global) {
   'use strict';
 
-  var TILE = 48, COLS = 44, ROWS = 28; // groessere Karten (vorher 32x20): mehr Platz, Spieler sehen weniger von der Umgebung
+  var TILE = 48, COLS = 52, ROWS = 32; // noch groessere Karten (vorher 44x28, urspruenglich 32x20)
   var WORLD_W = TILE * COLS, WORLD_H = TILE * ROWS;
 
   /* ================= KAEMPFER (12) ================= */
@@ -706,7 +706,7 @@
     var map=mapById(state.mapId), grid=map.grid;
 
     if(state.mode==='showdown' || state.mode==='duo'){
-      if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*10.5); }
+      if(state.elapsed>55){ state.gas.active=true; state.gas.radius=Math.max(200, state.gas.radius-dt*13); }
     }
     if(state.mode==='gems'){
       state.gemSpawnT-=dt;

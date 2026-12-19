@@ -365,6 +365,8 @@
   // Blender-Figuren als Spiel-Sprites (Porträt-Renders, transparenter Hintergrund)
   var SPRITES={};
   try{ C.BRAWLERS.forEach(function(b){ var im=new Image(); im.src='./portraits/'+b.id+'.png'; SPRITES[b.id]=im; }); }catch(e){}
+  var ARENA_TOP_IMG=new Image(); ARENA_TOP_IMG.src='./portraits/arena-top.png';
+  var _lastHp={}, _hitAt={};
 
   function drawPlayer(ctx,p,map,time,isLocal,state){
     var b=C.brawlerById(p.brawler);
@@ -382,16 +384,29 @@
     ctx.scale(0.9,0.9); // Figuren etwas kleiner als die Kollisionsgröße (übersichtlicheres Bild)
     var _spr = p.alive ? SPRITES[p.brawler] : null;
     if(_spr && _spr.complete && _spr.naturalWidth>0){
-      // Blender-Figur als Sprite: aufrecht, Blickrichtung per Spiegelung, Lauf-Wippen
-      var _h=p.radius*5.0, _w=_h;
+      // Animiertes Blender-Sprite: Lauf-Wippen/-Neigen, Squash, Rückstoß beim Feuern, Treffer-Blitz
+      var _h=p.radius*5.4, _w=_h;
       var _face = Math.cos(p.aimAngle||0);
       var _flip = (_face<-0.15)?-1:1;
-      var _bobY = p.moving? -Math.abs(Math.sin(p.walkPhase||0))*3 : Math.sin(time*2+p.x*0.01)*1.2;
-      ctx.save(); ctx.scale(_flip,1);
-      ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h);
-      ctx.restore();
-      // Ziel-Richtungskeil (wohin die Figur zielt/feuert)
+      var _wp=p.walkPhase||0;
+      var _bobY = p.moving? -Math.abs(Math.sin(_wp))*5 : Math.sin(time*2.2+p.x*0.01)*1.6;
+      var _tilt = p.moving? Math.sin(_wp)*0.07 : Math.sin(time*1.7+p.x*0.01)*0.02;
+      var _squash = p.moving? 1+Math.sin(_wp*2)*0.035 : 1+Math.sin(time*2.2+p.x*0.01)*0.015;
       var _aa=p.aimAngle||0;
+      var _recoil=0, _muzzle=false;
+      if(state.elapsed!==undefined && p.lastFireAt!==undefined){ var _since=state.elapsed-p.lastFireAt; if(_since>=0&&_since<0.16){ _recoil=(0.16-_since)/0.16*7; _muzzle=_since<0.07; } }
+      if(_lastHp[p.id]!==undefined && p.hp<_lastHp[p.id]) _hitAt[p.id]=Date.now();
+      _lastHp[p.id]=p.hp;
+      ctx.save(); ctx.translate(-Math.cos(_aa)*_recoil, -Math.sin(_aa)*_recoil*0.4); ctx.rotate(_tilt); ctx.scale(_flip*0.9*_squash,0.9*(2-_squash)*0.5+0.45*_squash);
+      ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h);
+      if(Date.now()-(_hitAt[p.id]||0)<110){ ctx.save(); ctx.globalAlpha=0.55; try{ ctx.filter='brightness(2.2) saturate(0.4)'; }catch(e){} ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h); ctx.restore(); ctx.filter='none'; }
+      ctx.restore();
+      if(_muzzle){
+        ctx.save(); ctx.translate(Math.cos(_aa)*p.radius*1.9, -p.radius*0.4+Math.sin(_aa)*p.radius*1.9); ctx.rotate(_aa);
+        var _ms=p.radius*0.55; ctx.fillStyle='rgba(255,200,60,0.95)';
+        ctx.beginPath(); ctx.moveTo(_ms*1.5,0); ctx.lineTo(_ms*0.3,-_ms*0.45); ctx.lineTo(_ms*0.7,0); ctx.lineTo(_ms*0.3,_ms*0.45); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      // Ziel-Richtungskeil (wohin die Figur zielt/feuert)
       ctx.save(); ctx.rotate(_aa); ctx.fillStyle='rgba(255,255,255,0.75)';
       ctx.beginPath(); ctx.moveTo(p.radius*1.55,0); ctx.lineTo(p.radius*1.15,-p.radius*0.22); ctx.lineTo(p.radius*1.15,p.radius*0.22); ctx.closePath(); ctx.fill(); ctx.restore();
     } else {
@@ -405,7 +420,7 @@
     if(p.shield>0){ ctx.strokeStyle='rgba(120,220,255,'+Math.min(1,0.35+p.shield/1600)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(p.x,p.y-p.radius*0.1,p.radius*1.35,p.radius*1.55,0,0,7); ctx.stroke(); }
     if(p.superCharge>=100){ ctx.save(); ctx.strokeStyle='rgba(255,210,63,'+(0.6+0.4*Math.sin(time*8))+')'; ctx.lineWidth=3; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.ellipse(p.x,p.y-p.radius*0.1,p.radius*1.5,p.radius*1.65,time*0.4,time*3,time*3+Math.PI*2); ctx.stroke(); ctx.restore(); }
     if(p.alive){
-      var w=Math.max(52,p.radius*2.1), bw=w, bx=p.x-bw/2, by=p.y - ((SPRITES[p.brawler]&&SPRITES[p.brawler].complete&&p.alive)? p.radius*4.6 : p.radius*1.98) - 10;
+      var w=Math.max(52,p.radius*2.1), bw=w, bx=p.x-bw/2, by=p.y - ((SPRITES[p.brawler]&&SPRITES[p.brawler].complete&&p.alive)? p.radius*5.0 : p.radius*1.98) - 10;
       ctx.fillStyle='rgba(0,0,0,0.55)'; rr(ctx,bx-2,by-2,bw+4,11,5); ctx.fill();
       var frac=Math.max(0,p.hp/p.maxHp);
       ctx.fillStyle= frac>0.45?'#52d273':(frac>0.22?'#ffb703':'#ef476f');
@@ -434,16 +449,23 @@
     var x0=Math.max(0,Math.floor((view.camX-W/2/zoom)/C.TILE)-1), x1=Math.min(C.COLS-1,Math.ceil((view.camX+W/2/zoom)/C.TILE)+1);
     var y0=Math.max(0,Math.floor((view.camY-H/2/zoom)/C.TILE)-1), y1=Math.min(C.ROWS-1,Math.ceil((view.camY+H/2/zoom)/C.TILE)+1);
     var tx,ty,tile;
+    // Blender-Arena: gerenderte Draufsicht als Boden (Wände/Büsche aus dem Grid werden obenauf gezeichnet)
+    var _bgReady = state.mapId==='blender-arena' && ARENA_TOP_IMG.complete && ARENA_TOP_IMG.naturalWidth>0;
+    if(_bgReady){ ctx.save(); ctx.drawImage(ARENA_TOP_IMG,0,0,C.WORLD_W,C.WORLD_H); ctx.restore(); }
     for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){
       tile=grid[ty][tx]; var cx=tx*C.TILE, cy=ty*C.TILE;
-      ctx.fillStyle=((tx+ty)%2===0)?cols.floorA:cols.floorB; ctx.fillRect(cx,cy,C.TILE,C.TILE);
-      if(tile==='~'){ ctx.fillStyle=cols.water; ctx.beginPath(); ctx.ellipse(cx+24,cy+24,22,17,0,0,7); ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx+24+Math.sin(time*2+tx)*4,cy+24,10+Math.sin(time*3+ty)*3,0.2,2.4); ctx.stroke(); }
-      else if(tile==='^'){ ctx.fillStyle='#ff6b00'; ctx.fillRect(cx+2,cy+2,C.TILE-4,C.TILE-4);
-        ctx.fillStyle='#ffb703'; var fl=Math.sin(time*7+tx*2+ty)*3; ctx.beginPath(); ctx.ellipse(cx+24,cy+28+fl*0.3,14,8+fl,0,0,7); ctx.fill();
-        ctx.fillStyle='#ffe45e'; ctx.beginPath(); ctx.ellipse(cx+24,cy+30,7,4,0,0,7); ctx.fill(); }
-      else if(tile!=='.'&&tile!=='B'&&tile!=='#') {}
-      else if(tile==='.') drawTileDecor(ctx,map,tx,ty,cx,cy);
+      if(!_bgReady){
+        // Weicher Gras-Boden: Grundfarbe + dezente Flecken statt hartem Schachbrett
+        ctx.fillStyle=cols.floorA; ctx.fillRect(cx,cy,C.TILE,C.TILE);
+        if((tx+ty)%2===0){ ctx.fillStyle=cols.floorB; ctx.globalAlpha=0.45; ctx.beginPath(); ctx.ellipse(cx+24,cy+24,20,14,0,0,7); ctx.fill(); ctx.globalAlpha=1; }
+        if(tile==='~'){ ctx.fillStyle=cols.water; ctx.beginPath(); ctx.ellipse(cx+24,cy+24,22,17,0,0,7); ctx.fill();
+          ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx+24+Math.sin(time*2+tx)*4,cy+24,10+Math.sin(time*3+ty)*3,0.2,2.4); ctx.stroke(); }
+        else if(tile==='^'){ ctx.fillStyle='#ff6b00'; ctx.fillRect(cx+2,cy+2,C.TILE-4,C.TILE-4);
+          ctx.fillStyle='#ffb703'; var fl=Math.sin(time*7+tx*2+ty)*3; ctx.beginPath(); ctx.ellipse(cx+24,cy+28+fl*0.3,14,8+fl,0,0,7); ctx.fill();
+          ctx.fillStyle='#ffe45e'; ctx.beginPath(); ctx.ellipse(cx+24,cy+30,7,4,0,0,7); ctx.fill(); }
+        else if(tile!=='.'&&tile!=='B'&&tile!=='#') {}
+        else if(tile==='.') drawTileDecor(ctx,map,tx,ty,cx,cy);
+      }
     }
     if(state.mode==='gems'){
       ctx.save(); ctx.translate(C.WORLD_W/2,C.WORLD_H/2);
@@ -453,7 +475,7 @@
       ctx.beginPath(); ctx.moveTo(0,-44); ctx.lineTo(14,-20); ctx.lineTo(0,-4); ctx.lineTo(-14,-20); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
       ctx.font='bold 11px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText('GEM-MINE',0,38); ctx.restore();
     }
-    if(state.mode==='ball'){
+    if(state.mode==='ball' && !_bgReady){ // bei Blender-Arena sind Tore/Linien schon im gerenderten Boden
       var goalY=C.WORLD_H/2-102;
       ctx.save();
       ctx.globalAlpha=0.55; ctx.strokeStyle='#ffffff'; ctx.lineWidth=4;
@@ -477,6 +499,8 @@
       ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fillRect(wx,wy,C.TILE,4);
       ctx.strokeStyle='rgba(0,0,0,0.22)'; ctx.lineWidth=1.5; ctx.strokeRect(wx+0.5,wy+0.5,C.TILE-1,C.TILE-1);
       ctx.beginPath(); ctx.moveTo(wx,wy+24); ctx.lineTo(wx+C.TILE,wy+24); ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fillRect(wx+4,wy+4,C.TILE-8,9);
+      ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.fillRect(wx,wy+C.TILE-7,C.TILE,7);
     }
     (state.pending||[]).forEach(function(pd){ if(pd.type!=='meteor')return;
       ctx.save(); ctx.strokeStyle='rgba(255,80,40,'+(0.55+0.35*Math.sin(time*12))+')'; ctx.lineWidth=3;

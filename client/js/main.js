@@ -811,10 +811,10 @@ function stopGameLoop(){
 function zoomFor(){
   var w=G?G.W:window.innerWidth, h=G?G.H:window.innerHeight;
   var isTouch=('ontouchstart' in window);
-  // Näher rangezoomt: man sieht weniger von der (jetzt größeren) Karte, Figuren sind größer -
-  // Gegner kommen erst ins Bild, wenn man näher dran ist (wie im Video).
-  var targetW=isTouch?720:780, targetH=isTouch?500:540;
-  return clamp(Math.min(w/targetW,h/targetH),0.30,1.55) * (w<560?0.92:1);
+  // Deutlich näher rangezoomt: nur ~750 Welt-Pixel Breite sichtbar (vorher ~1150) -
+  // man sieht viel weniger von der Karte, Gegner erscheinen erst in der Nähe, Figuren wirken größer.
+  var targetW=isTouch?680:760, targetH=isTouch?440:480;
+  return clamp(Math.min(w/targetW,h/targetH),0.35,2.4) * (w<560?0.92:1);
 }
 function screenToWorld(sx,sy){
   var z=zoomFor();
