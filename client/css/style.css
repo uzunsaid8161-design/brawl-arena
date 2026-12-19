@@ -386,3 +386,39 @@ body.mobile-mode #hud-debug{bottom:104px}
   .player-chip{font-size:10px}
 }
 @media (pointer:coarse){ .mouse-hint{display:none} }
+
+/* === Menu-Hero, Tagesserie, News, Buffies, Meister-Abzeichen, Raum-Chat (nach Video-Vorlage) === */
+.menu-hero{position:relative;text-align:center;margin:6px 0 2px}
+.menu-hero canvas.brawler-portrait{width:132px;height:132px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:heroBob 2.6s ease-in-out infinite alternate}
+@keyframes heroBob{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.hero-name{font-size:26px;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.hero-sub{color:var(--muted);font-weight:800}
+.xp-chip{position:absolute;background:#181c46;border:2px solid #ffd60a;color:#ffd60a;border-radius:999px;padding:2px 9px;font-weight:900;font-size:13px;animation:xpFloat 2.8s ease-in-out infinite}
+.xp1{top:12%;left:16%}.xp2{top:34%;right:14%;animation-delay:.7s}.xp3{top:58%;left:12%;animation-delay:1.3s}.xp4{top:8%;right:22%;animation-delay:1.9s}
+@keyframes xpFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
+.wide-card{max-width:min(640px,94vw)}
+.streak-cards{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0}
+.streak-day{background:#181c46;border:3px solid #454fae;border-radius:14px;padding:10px 4px;text-align:center;font-weight:900;font-size:12px}
+.streak-day .sd-num{font-size:22px;display:block}
+.streak-day.done{border-color:#52d273;opacity:.75}
+.streak-day.today{border-color:#ffd60a;box-shadow:0 0 0 3px rgba(255,214,10,.35);background:#2a2f6e}
+.news-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;text-align:left}
+.news-card{border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.news-card h4{margin:6px 0;font-size:18px}
+.news-card p{margin:0;font-weight:700}
+.news-emoji{font-size:40px}
+@media (max-width:560px){ .news-grid{grid-template-columns:1fr} .streak-cards{grid-template-columns:repeat(4,1fr)} }
+.brawler-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:1150px;margin:0 auto 14px}
+.brawler-tools input[type=text]{flex:1;min-width:160px;width:auto!important;margin-top:0!important}
+.brawler-tools select{padding:10px;border-radius:10px;border:3px solid #454fae;background:#181c46;color:#fff;font-weight:800}
+.brawler-count{font-weight:900;letter-spacing:1px}
+.mastery-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.mastery-badge{width:58px;height:64px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#141736;font-weight:900;line-height:1}
+.mastery-badge span{font-size:24px}
+.mastery-badge small{font-size:10px}
+.road-bar{height:14px;background:#181c46;border:2px solid #454fae;border-radius:999px;overflow:hidden;margin:8px 0 2px}
+.road-fill{height:100%;background:linear-gradient(90deg,#3a86ff,#52d273)}
+.buffie-machine{text-align:center}
+.buffie-glass{font-size:72px;background:linear-gradient(180deg,#2f3678,#181c46);border-radius:18px;padding:14px;margin-bottom:8px;animation:xpFloat 2.2s ease-in-out infinite}
+.room-chat-log{background:#12163c;border:2px solid #454fae;border-radius:12px;padding:10px;height:110px;overflow-y:auto;margin:10px 0;font-weight:700;font-size:14px}
+.room-chat-log div{margin:2px 0}

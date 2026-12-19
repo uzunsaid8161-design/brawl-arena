@@ -20,7 +20,8 @@ function defaultProfile(){
     passXp:0, passPremium:false, passClaimedFree:[], passClaimedPremium:[],
     ownedBrawlers:starterIds(), selectedBrawler:'blaze',
     skinsOwned:[], skinSelected:{}, cardsOwned:['card_std'], cardSelected:'card_std',
-    emotesOwned:['wave','thumbs','fire'], settings:{ volume:0.7, music:true, sfx:true, quality:'high', vibrate:false, graphics:'2d', debugNet:false, mobileMode:'auto' } };
+    emotesOwned:['wave','thumbs','fire'], modeWins:{}, buffiesOwned:[], streak:{day:0,last:''}, accountType:'gast',
+    settings:{ volume:0.7, music:true, sfx:true, quality:'high', vibrate:false, graphics:'2d', debugNet:false, mobileMode:'auto' } };
 }
 var profile = defaultProfile();
 try { var raw=localStorage.getItem(SAVE_KEY); if(raw){ var p=JSON.parse(raw); profile=Object.assign(defaultProfile(),p); profile.settings=Object.assign(defaultProfile().settings,p.settings||{}); } } catch(e){}
@@ -131,6 +132,12 @@ function refreshPortraits(scope){
 }
 function renderMenu(){
   syncCurrencies();
+  var heroEl=$('menu-hero');
+  if(heroEl){
+    var hb=C.brawlerById(profile.selectedBrawler);
+    heroEl.innerHTML='<span class="xp-chip xp1">+5 XP</span><span class="xp-chip xp2">+5 XP</span><span class="xp-chip xp3">+5 XP</span><span class="xp-chip xp4">+5 XP</span>'+orbHTML(hb,selectedSkinObj(hb.id))+'<div class="hero-name">'+esc(hb.name)+'</div><div class="hero-sub">'+esc(hb.title)+' · '+esc(hb.rarity)+' · 🏆 '+fmt(profile.trophies)+'</div>';
+    try{ refreshPortraits(heroEl); }catch(e){}
+  }
   var row=$('hero-row'); row.innerHTML='';
   var list=[C.brawlerById(profile.selectedBrawler)].concat(C.BRAWLERS.filter(function(b){return b.id!==profile.selectedBrawler && b.starter;}).slice(0,3)).concat(C.BRAWLERS.filter(function(b){return b.id!==profile.selectedBrawler && !b.starter && profile.ownedBrawlers.indexOf(b.id)>=0;}).slice(0,1));
   list.slice(0,5).forEach(function(b){
@@ -143,11 +150,20 @@ function renderMenu(){
 
 /* ================= KÄMPFER ================= */
 var selectedDetailBrawler=profile.selectedBrawler;
+var brawlerSearch='', brawlerSort='troph';
 function rarityColor(r){ return {'Selten':'#4cc9f0','Episch':'#c77dff','Legendär':'#ffd60a'}[r]||'#fff'; }
 function renderBrawlers(){
   syncCurrencies();
   var grid=$('brawler-grid'); grid.innerHTML='';
-  C.BRAWLERS.forEach(function(b){
+  var blist=C.BRAWLERS.slice();
+  if(brawlerSearch) blist=blist.filter(function(b){ return b.name.toLowerCase().indexOf(brawlerSearch)>=0 || b.title.toLowerCase().indexOf(brawlerSearch)>=0; });
+  var rarOrder={'Legendär':0,'Episch':1,'Selten':2};
+  if(brawlerSort==='name') blist.sort(function(a,b){ return a.name.localeCompare(b.name); });
+  else if(brawlerSort==='rarity') blist.sort(function(a,b){ return ((rarOrder[a.rarity]||9)-(rarOrder[b.rarity]||9))||a.name.localeCompare(b.name); });
+  else if(brawlerSort==='owned') blist.sort(function(a,b){ return ((profile.ownedBrawlers.indexOf(b.id)>=0)?1:0)-((profile.ownedBrawlers.indexOf(a.id)>=0)?1:0); });
+  var cntEl=$('brawler-count'); if(cntEl) cntEl.textContent='BRAWLER ('+profile.ownedBrawlers.length+'/'+C.BRAWLERS.length+')'+(brawlerSearch?' · Suche: „'+brawlerSearch+'“':'');
+  if(!blist.length) grid.innerHTML='<p class="hint">Kein Kämpfer gefunden. Suchbegriff ändern.</p>';
+  blist.forEach(function(b){
     var owned=profile.ownedBrawlers.indexOf(b.id)>=0;
     var card=document.createElement('div'); card.className='brawler-card'+(b.id===selectedDetailBrawler?' selected':'')+(owned?'':' locked');
     card.innerHTML=orbHTML(b,selectedSkinObj(b.id))+'<h4>'+esc(b.name)+'</h4><div class="rar" style="color:'+rarityColor(b.rarity)+'">'+esc(b.rarity.toUpperCase())+'</div><div class="lock">'+(owned?(profile.selectedBrawler===b.id?'✓ Aktiv':'Freigeschaltet'):(b.costGems?'💎 '+b.costGems:'🪙 '+fmt(b.costCoins)))+'</div>';
@@ -230,6 +246,20 @@ function findItemClient(kind,id){
   if(kind==='bundle_coins'||kind==='bundle_gems'){ for(i=0;i<D.BUNDLES.length;i++) if(D.BUNDLES[i].id===id) return D.BUNDLES[i]; }
   return null;
 }
+var _bSearchEl=$('brawler-search'); if(_bSearchEl)_bSearchEl.addEventListener('input',function(){ brawlerSearch=_bSearchEl.value.trim().toLowerCase(); renderBrawlers(); });
+var _bSortEl=$('brawler-sort'); if(_bSortEl)_bSortEl.addEventListener('change',function(){ brawlerSort=_bSortEl.value; renderBrawlers(); });
+function spinBuffie(){
+  if(!socket||!socket.connected||!hasServerSession){ toast('Buffies gibt es online (Server nötig).','error'); sfx('error'); return; }
+  socket.emit('buffie:spin',{},function(res){
+    if(res&&res.ok){
+      var r=res.reward||{}, txt='';
+      if(r.type==='item'){ var it=findItemClient(r.kind,r.id); txt=(it&&it.name)||r.id; }
+      else if(r.type==='coins') txt='+'+r.amount+' Münzen 🪙';
+      else if(r.type==='gems') txt='+'+r.amount+' Edelsteine 💎';
+      sfx('unlock'); toast('🎰 Buffie gewonnen: <b>'+esc(txt)+'</b>','good'); renderShop(); syncCurrencies();
+    } else { sfx('error'); toast(esc((res&&res.error)||'Dreh fehlgeschlagen'),'error'); }
+  });
+}
 function renderShop(){
   syncCurrencies();
   $$('#shop-tabs .tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===shopTab); });
@@ -264,21 +294,85 @@ function renderShop(){
   } else if(shopTab==='bundles'){
     D.BUNDLES.forEach(function(bd){
       card('<div class="visual">'+bd.icon+'</div><h4>'+esc(bd.name)+'</h4><p>'+esc(bd.desc)+'</p>','bundle_'+bd.id.split('_')[1],bd.id,bd,false,false); });
+  } else if(shopTab==='buffies'){
+    var bCount=(profile.buffiesOwned||[]).length;
+    var bdiv=document.createElement('div'); bdiv.className='shop-item buffie-machine';
+    bdiv.innerHTML='<div class="buffie-glass">🦖</div><h4>Buffie-Maschine</h4><p>Dreh für <b>1.000 🪙</b> und sammle Buffies: Skins, Karten, Emotes oder sogar einen neuen Kämpfer — oder Münzen &amp; Edelsteine als Trostpreis!</p><div class="price">Gesammelt: '+bCount+' Buffies</div><button class="btn btn-play small" id="btn-buffie-spin">🎰 Drehen (1.000 🪙)</button>'+(bCount?'<p class="hint">Deine Buffies: '+esc((profile.buffiesOwned||[]).join(', '))+'</p>':'<p class="hint">Noch keine Buffies — dreh die Maschine!</p>');
+    grid.appendChild(bdiv);
+    var bSpin=$('btn-buffie-spin'); if(bSpin) bSpin.addEventListener('click',spinBuffie);
   }
 }
 $('shop-tabs').addEventListener('click',function(e){ var t=e.target.closest('.tab'); if(t){ shopTab=t.dataset.tab; renderShop(); } });
 
+/* ================= TAGESSERIE & NEWS (wie im Video: Kalender + News-Seite) ================= */
+var STREAK_REWARDS=[{coins:100,gems:0},{coins:200,gems:5},{coins:300,gems:0},{coins:0,gems:15},{coins:500,gems:0},{coins:200,gems:25},{coins:1000,gems:50}];
+function streakState(){
+  profile.streak=profile.streak||{day:0,last:''};
+  var s=profile.streak;
+  var yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  var claimed=s.last===todayStr;
+  var day=claimed?s.day:(s.last===yest?Math.min(7,(s.day||0)+1):1);
+  if(day<1)day=1;
+  return {day:day,claimed:claimed};
+}
+function openStreak(){
+  var el=$('streak-overlay'); if(!el) return;
+  var st=streakState();
+  $('streak-cards').innerHTML=STREAK_REWARDS.map(function(rw,i){
+    var d=i+1, cls=st.claimed?(d<=st.day?' done':''):(d<st.day?' done':(d===st.day?' today':''));
+    var amt=(rw.coins?rw.coins+' 🪙':'')+(rw.coins&&rw.gems?' + ':'')+(rw.gems?rw.gems+' 💎':'');
+    return '<div class="streak-day'+cls+'"><span class="sd-num">'+d+'</span>'+(rw.gems&&!rw.coins?'💎':'🪙')+'<br>'+amt+'</div>';
+  }).join('');
+  var btn=$('btn-claim-streak'); btn.disabled=st.claimed;
+  btn.textContent=st.claimed?'✅ Heute schon abgeholt':'🎁 Belohnung Tag '+st.day+' abholen';
+  el.classList.remove('hidden');
+}
+function claimStreak(){
+  var st=streakState(); if(st.claimed) return;
+  var rw=STREAK_REWARDS[st.day-1]||STREAK_REWARDS[0];
+  profile.coins+=rw.coins; profile.gems+=rw.gems;
+  profile.streak={day:st.day,last:todayStr};
+  saveProfile(); syncCurrencies(); syncProfileToServer(); sfx('buy');
+  toast('🎁 Tagesserie Tag '+st.day+': '+((rw.coins?'+'+rw.coins+' 🪙 ':'')+(rw.gems?'+'+rw.gems+' 💎':''))+ ' abgeholt!','good');
+  openStreak(); renderMenu();
+}
+$('btn-streak').addEventListener('click',function(){ sfx('click'); openStreak(); });
+$('btn-claim-streak').addEventListener('click',claimStreak);
+$('btn-streak-close').addEventListener('click',function(){ $('streak-overlay').classList.add('hidden'); sfx('click'); });
+$('btn-news').addEventListener('click',function(){ sfx('click'); $('news-overlay').classList.remove('hidden'); });
+$('btn-news-close').addEventListener('click',function(){ $('news-overlay').classList.add('hidden'); sfx('click'); });
+
 /* ================= PROFIL ================= */
+function rankInfo(t){
+  if(t>=6000) return {name:'LEGENDÄR',color:'#ffd60a'};
+  if(t>=2500) return {name:'GOLD',color:'#ffb703'};
+  if(t>=1000) return {name:'SILBER',color:'#c0d6ff'};
+  if(t>=300) return {name:'BRONZE',color:'#ff9f68'};
+  return {name:'STARTER',color:'#9be8ff'};
+}
 function renderProfile(){
   syncCurrencies();
   var b=C.brawlerById(profile.selectedBrawler);
   var cardDef=D.CARDS.filter(function(c){return c.id===profile.cardSelected;})[0]||D.CARDS[0];
-  $('profile-card-panel').innerHTML='<div class="big-player-card" style="background:linear-gradient(150deg,'+cardDef.c1+','+cardDef.c2+')">'+orbHTML(b,selectedSkinObj(b.id))+'<h3>'+esc(profile.name)+'</h3><div>Level '+profile.level+' · '+esc(b.name)+'</div><div class="troph">🏆 '+fmt(profile.trophies)+'</div><div class="hint" style="color:#fff">XP: '+fmt(profile.xp%500)+' / 500 bis Level '+(profile.level+1)+'</div></div>'
+  $('profile-card-panel').innerHTML='<div class="big-player-card" style="background:linear-gradient(150deg,'+cardDef.c1+','+cardDef.c2+')">'+orbHTML(b,selectedSkinObj(b.id))+'<h3>'+esc(profile.name)+'</h3><div>Level '+profile.level+' · '+esc(b.name)+'</div><div class="troph">🏆 '+fmt(profile.trophies)+' <span style="color:'+rankInfo(profile.trophies).color+'">· '+rankInfo(profile.trophies).name+'</span></div><div class="hint" style="color:#fff">XP: '+fmt(profile.xp%500)+' / 500 bis Level '+(profile.level+1)+'</div></div>'
     +'<div class="stat-grid"><div class="stat-cell"><b>'+profile.wins+'</b><span>Siege</span></div><div class="stat-cell"><b>'+profile.matches+'</b><span>Matches</span></div><div class="stat-cell"><b>'+profile.kills+'</b><span>Eliminierungen</span></div><div class="stat-cell"><b>'+profile.deaths+'</b><span>Tode</span></div><div class="stat-cell"><b>'+(profile.matches?Math.round(profile.wins/profile.matches*100):0)+'%</b><span>Siegquote</span></div><div class="stat-cell"><b>'+fmt(profile.totalDamage||0)+'</b><span>Schaden gesamt</span></div></div>';
   $('profile-stats').innerHTML='';
+  (function(){
+    var mw=profile.modeWins||{}, mwHtml='';
+    Object.keys(C.MODES).forEach(function(k){ if(mw[k]) mwHtml+='<div class="stat-cell"><b>'+mw[k]+'</b><span>'+esc(C.MODES[k].name)+' Siege</span></div>'; });
+    if(mwHtml) $('profile-stats').innerHTML='<div class="stat-grid">'+mwHtml+'</div>';
+    var mg=$('mastery-grid');
+    if(mg){
+      var lvl=1+Math.floor((profile.kills||0)/150);
+      mg.innerHTML=profile.ownedBrawlers.map(function(id){ var bb=C.brawlerById(id); return '<div class="mastery-badge" title="'+esc(bb.name)+' · Meisterung Lv '+lvl+'" style="background:radial-gradient(circle at 35% 30%,#fff8,'+bb.color+' 55%,'+bb.dark+')"><span>'+esc(bb.name.slice(0,1))+'</span><small>Lv '+lvl+'</small></div>'; }).join('');
+    }
+  })();
   var milestones=[0,100,300,600,1000,1500,2500,4000,6000];
   var rewardTxt=['Start','+200 🪙','+50 💎','+500 🪙','+100 💎','+1000 🪙','+150 💎','+2000 🪙','Legende 👑'];
-  $('trophy-ladder').innerHTML=milestones.map(function(m,i){
+  var nextM=null; for(var mi=0;mi<milestones.length;mi++){ if(profile.trophies<milestones[mi]){ nextM=milestones[mi]; break; } }
+  var prevM=(nextM!==null&&milestones.indexOf(nextM)>0)?milestones[milestones.indexOf(nextM)-1]:0;
+  var roadBar=nextM?('<div class="road-bar"><div class="road-fill" style="width:'+clamp((profile.trophies-prevM)/Math.max(1,nextM-prevM)*100,0,100)+'%"></div></div><div class="hint">Nächstes Ziel: '+fmt(nextM)+' Pokale</div>'):'<div class="hint">👑 Maximales Ziel erreicht!</div>';
+  $('trophy-ladder').innerHTML='<div class="rung reached"><span>🏆 Rang: <b style="color:'+rankInfo(profile.trophies).color+'">'+rankInfo(profile.trophies).name+'</b></span><span>'+fmt(profile.trophies)+' Pokale</span></div>'+roadBar+milestones.map(function(m,i){
     var reached=profile.trophies>=m;
     var isNext = milestones.every(function(x){return profile.trophies>=x;})?false:(profile.trophies<m && (i===0||profile.trophies>=milestones[i-1]));
     return '<div class="rung'+(reached?' reached':'')+(isNext?' next':'')+'"><span>'+(reached?'✅':'🔒')+' '+fmt(m)+' Pokale</span><span>'+rewardTxt[i]+'</span></div>';
@@ -431,6 +525,7 @@ function connectSocket(){
   socket.on('lobby:stats',function(s){ serverStats=s; updateLobbyOnline(); broadcastTop(); });
   socket.on('queue:status',function(s){ inQueue=s.position>0; $('queue-box').classList.toggle('hidden',!inQueue); var tipEl=$('queue-tip'); if(inQueue){ var txt='Modus: '+(C.MODES[s.mode]?C.MODES[s.mode].name:''); if(s.found&&s.needed) txt+=' · Spieler gefunden: '+Math.min(s.found,s.needed)+'/'+s.needed; $('queue-info').textContent=txt; if(tipEl&&!tipEl.textContent){ var tips=['Teamwork gewinnt Spiele!','Bleib nicht in der Mitte stehen — nutze Deckung.','Sammle Power-Würfel, um stärker zu werden.','Supers sparst du dir für den richtigen Moment.','Im Busch bist du für Gegner unsichtbar.']; tipEl.textContent='TIPP: '+tips[Math.floor(Math.random()*tips.length)]; } } else { $('queue-info').textContent=''; if(tipEl) tipEl.textContent=''; } });
   socket.on('room:update',function(r){ onlineRoom=r; renderRoomBox(); });
+  socket.on('room:chat',function(d){ var box=$('room-chat-log'); if(box&&d){ var div=document.createElement('div'); div.innerHTML='<b>'+esc(d.name||'Spieler')+':</b> '+esc(d.text||''); box.appendChild(div); box.scrollTop=box.scrollHeight; } });
   socket.on('room:error',function(r){ toast(esc(r.error||'Raumfehler'),'error'); sfx('error'); });
   socket.on('profile:update',function(data){
     if(!data||!data.profile) return;
@@ -477,6 +572,9 @@ function applyServerProfile(p,mode){
   else { profile.xp=Math.max(profile.xp,p.xp|0); profile.trophies=Math.max(profile.trophies,p.trophies|0); profile.wins=Math.max(profile.wins,p.wins|0); profile.losses=Math.max(profile.losses,p.losses|0); profile.matches=Math.max(profile.matches,p.matches|0); profile.kills=Math.max(profile.kills,p.kills|0); profile.deaths=Math.max(profile.deaths,p.deaths|0); }
   profile.level=levelFromXp(profile.xp);
   if(p.accountType) profile.accountType=p.accountType; // 'gast' | 'konto'
+  if(p.modeWins && typeof p.modeWins==='object') profile.modeWins=p.modeWins;
+  if(p.streak && typeof p.streak==='object') profile.streak=p.streak;
+  if(Array.isArray(p.buffiesOwned)) profile.buffiesOwned=p.buffiesOwned.slice();
   if(p.selectedBrawler && C.brawlerById(p.selectedBrawler).id===p.selectedBrawler && mode==='exact') profile.selectedBrawler=p.selectedBrawler;
   function union(a,b){ var out=a.slice(); (b||[]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); }); return out; }
   profile.ownedBrawlers=union(profile.ownedBrawlers,p.ownedBrawlers||[]).filter(function(x){return C.brawlerById(x).id===x;});
@@ -498,7 +596,8 @@ function syncProfileToServer(){
     wins:profile.wins, losses:profile.losses, draws:profile.draws, kills:profile.kills, deaths:profile.deaths, matches:profile.matches,
     ownedBrawlers:profile.ownedBrawlers, selectedBrawler:profile.selectedBrawler, skinsOwned:profile.skinsOwned, skinSelected:profile.skinSelected,
     cardsOwned:profile.cardsOwned, cardSelected:profile.cardSelected, emotesOwned:profile.emotesOwned,
-    passXp:profile.passXp||0, passClaimedFree:profile.passClaimedFree||[], passClaimedPremium:profile.passClaimedPremium||[] });
+    passXp:profile.passXp||0, passClaimedFree:profile.passClaimedFree||[], passClaimedPremium:profile.passClaimedPremium||[],
+    modeWins:profile.modeWins||{}, buffiesOwned:profile.buffiesOwned||[], streak:profile.streak||{day:0,last:''} });
 }
 function setOnlineStatus(on,text){
   var dot=$('online-status').querySelector('.dot'); dot.className='dot '+(on?'on':'dot-off');
@@ -608,6 +707,9 @@ $('btn-join-room').addEventListener('click',function(){
 });
 $('btn-leave-room').addEventListener('click',function(){ if(socket) socket.emit('room:leave'); onlineRoom=null; renderRoomBox(); });
 $('btn-start-room').addEventListener('click',function(){ if(socket) socket.emit('room:start'); });
+function sendRoomChat(){ var inp=$('room-chat-input'); if(!inp) return; var t=inp.value.trim(); if(!t||!socket||!socket.connected) return; socket.emit('room:chat',{text:t}); inp.value=''; }
+var _rcSendBtn=$('btn-room-chat-send'); if(_rcSendBtn)_rcSendBtn.addEventListener('click',sendRoomChat);
+var _rcInpEl=$('room-chat-input'); if(_rcInpEl)_rcInpEl.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendRoomChat(); } });
 $('btn-offline').addEventListener('click',function(){ Audio8.init(); startLocalGame(lobbySel.mode,lobbySel.mapId); });
 
 /* ================= SPIEL-STEUERUNG ================= */
@@ -1304,6 +1406,7 @@ function onMatchFinished(state){
     profile.coins+=coins; profile.xp+=xp; profile.passXp=(profile.passXp||0)+xp; profile.trophies=Math.max(0,profile.trophies+trophies);
     profile.level=levelFromXp(profile.xp); profile.kills+=lp.kills; profile.deaths+=lp.deaths; profile.matches++; profile.totalDamage+=Math.round(lp.damageDealt);
     if(won) profile.wins++; else if(lost) profile.losses++; else profile.draws++;
+    if(won){ profile.modeWins=profile.modeWins||{}; profile.modeWins[G.mode]=(profile.modeWins[G.mode]||0)+1; }
     G.lastReward={coins:coins,xp:xp,trophies:trophies,won:won,lost:lost,draw:draw};
     showResultRewards(G.lastReward);
   } else {

@@ -38,10 +38,15 @@
   <div class="menu-center">
     <h1 class="logo"><span class="logo-brawl">BRAWL</span><span class="logo-arena">ARENA</span></h1>
     <p class="tagline">12 Kämpfer · 4 Modi · 6 Arenen · Echter Online-Multiplayer</p>
+    <div class="menu-hero" id="menu-hero"></div>
     <div class="hero-row" id="hero-row"></div>
     <button id="btn-play" class="btn btn-play">▶ &nbsp;SPIELEN</button>
     <div class="online-pill" id="online-status"><span class="dot dot-off"></span><span id="online-text">Server wird verbunden…</span></div>
     <div style="margin-top:12px"><button class="btn btn-secondary" data-goto="pass" id="btn-pass-banner">🎫 BRAWL PASS · Stufe <span id="pass-level-menu">1</span> — Belohnungen ansehen</button></div>
+    <div class="row-btns center" style="justify-content:center;margin-top:10px">
+      <button class="btn btn-primary" id="btn-streak">📅 Tagesserie</button>
+      <button class="btn btn-secondary" id="btn-news">📰 News</button>
+    </div>
     <div class="menu-stats" id="menu-quick-stats"></div>
   </div>
 
@@ -57,6 +62,11 @@
 
 <section id="screen-brawlers" class="screen">
   <header class="page-head"><button class="btn btn-back" data-goto="menu">← Menü</button><h2>Kämpfer</h2><div class="currencies mini"><span class="currency">🪙 <span class="c-coins">0</span></span><span class="currency gemc">💎 <span class="c-gems">0</span></span></div></header>
+  <div class="brawler-tools panel">
+    <span id="brawler-count" class="brawler-count">BRAWLER (0/15)</span>
+    <input id="brawler-search" type="text" placeholder="🔍 Suchen…" maxlength="20">
+    <select id="brawler-sort"><option value="troph">Meiste Pokale</option><option value="name">Name A–Z</option><option value="rarity">Seltenheit</option><option value="owned">Freigeschaltet zuerst</option></select>
+  </div>
   <div class="brawler-layout">
     <div id="brawler-grid" class="brawler-grid"></div>
     <aside id="brawler-detail" class="detail-card"></aside>
@@ -72,6 +82,7 @@
     <button class="tab" data-tab="cards">Spielerkarten</button>
     <button class="tab" data-tab="emotes">Emotes</button>
     <button class="tab" data-tab="bundles">Pakete</button>
+    <button class="tab" data-tab="buffies">🎰 Buffies</button>
   </div>
   <div id="shop-grid" class="shop-grid"></div>
 </section>
@@ -83,6 +94,7 @@
     <div class="panel">
       <h3>📊 Statistiken</h3><div id="profile-stats" class="stat-grid"></div>
       <h3>🏆 Pokal-Meilensteine</h3><div id="trophy-ladder" class="ladder"></div>
+      <h3>🎖️ Meister-Abzeichen</h3><div id="mastery-grid" class="mastery-grid"></div>
     </div>
     <div class="panel">
       <h3>👤 Dein Konto — Fortschritt sicher gespeichert</h3>
@@ -173,6 +185,8 @@
     <div id="room-box" class="room-box hidden">
       <h4>Raum <span id="room-code-label"></span> <span class="hint" id="room-meta"></span></h4>
       <ul id="room-players" class="room-players"></ul>
+      <div id="room-chat-log" class="room-chat-log"></div>
+      <div class="join-room"><input id="room-chat-input" maxlength="120" placeholder="Nachricht schreiben…" style="flex:1"><button class="btn btn-secondary small" id="btn-room-chat-send">Senden</button></div>
       <div class="row-btns"><button class="btn btn-play small" id="btn-start-room">▶ Match starten (Host)</button><button class="btn btn-secondary" id="btn-leave-room">Raum verlassen</button></div>
     </div>
     <p class="hint">Tipp für Freunde: Erstelle einen Raum, teile den Code, und ihr spielt auf derselben Arena. Der Host startet, wenn alle bereit sind.</p>
@@ -239,6 +253,33 @@
     </div>
   </div>
 </section>
+
+<div id="streak-overlay" class="overlay panel-overlay hidden">
+  <div class="modal-card wide-card">
+    <h2>📅 Tagesserie</h2>
+    <p class="hint">Komm jeden Tag wieder und hole dir deine Belohnung! Die Serie zählt aufeinanderfolgende Tage.</p>
+    <div id="streak-cards" class="streak-cards"></div>
+    <div class="row-btns center">
+      <button class="btn btn-play small" id="btn-claim-streak">🎁 Belohnung abholen</button>
+      <button class="btn btn-secondary" id="btn-streak-close">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div id="news-overlay" class="overlay panel-overlay hidden">
+  <div class="modal-card wide-card">
+    <h2>📰 News</h2>
+    <div class="tabs"><button class="tab active">NEWS</button><button class="tab" onclick="document.getElementById('news-overlay').classList.add('hidden');toast('Creator-Inhalte folgen bald!')">CREATOR</button><button class="tab" onclick="document.getElementById('news-overlay').classList.add('hidden');toast('E-Sports: Ranked kommt bald!')">E-SPORTS</button></div>
+    <div class="news-grid">
+      <div class="news-card" style="background:linear-gradient(150deg,#1d7fb8,#3a86ff)"><div class="news-emoji">⚽</div><h4>NEU: Ballspiel!</h4><p>3v3 Fußball: Ball aufnehmen, dribbeln und 2 Tore schießen. Jetzt im Modus „Ballspiel“.</p></div>
+      <div class="news-card" style="background:linear-gradient(150deg,#6d28a8,#c77dff)"><div class="news-emoji">👬</div><h4>NEU: Duo-Showdown</h4><p>Zu zweit ins Gefecht: Partner wird nach 5 Sekunden wiederbelebt. Letztes Team gewinnt!</p></div>
+      <div class="news-card" style="background:linear-gradient(150deg,#2f7d32,#52d273)"><div class="news-emoji">🗺️</div><h4>Größere Karten!</h4><p>Alle Arenen sind jetzt größer und du siehst weniger auf einmal — Gegner kommen erst näher ins Bild.</p></div>
+      <div class="news-card" style="background:linear-gradient(150deg,#b45309,#ffb703)"><div class="news-emoji">🎰</div><h4>Buffies im Shop!</h4><p>Neu: Buffie-Maschine im Shop-Tab „Buffies“. Drehen und Skins, Karten, Emotes oder Kämpfer gewinnen.</p></div>
+    </div>
+    <p class="hint">Folge uns — neue Inhalte kommen regelmäßig ins Spiel!</p>
+    <div class="row-btns center"><button class="btn btn-secondary" id="btn-news-close">Schließen</button></div>
+  </div>
+</div>
 
 <div id="toasts"></div>
 <div id="loading-veil"><div class="veil-logo">BRAWL ARENA</div><div class="spinner"></div><div>Lade Arena…</div></div>

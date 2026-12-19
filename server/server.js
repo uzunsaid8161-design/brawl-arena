@@ -151,7 +151,8 @@ function defaultServerProfile(name) {
     ownedBrawlers: starterIds(), selectedBrawler: 'blaze',
     skinsOwned: [], skinSelected: {},
     cardsOwned: ['card_std'], cardSelected: 'card_std',
-    emotesOwned: ['wave', 'thumbs', 'fire']
+    emotesOwned: ['wave', 'thumbs', 'fire'],
+    modeWins: {}, buffiesOwned: [], streak: { day: 0, last: '' }
   };
 }
 function publicProfile(user) {
@@ -384,6 +385,18 @@ function mergeProfileSync(user, d) {
   if (Array.isArray(d.emotesOwned)) d.emotesOwned.forEach(id => {
     if (EMOTES[id] && !p.emotesOwned.includes(id)) p.emotesOwned.push(id);
   });
+  if (!p.modeWins || typeof p.modeWins !== 'object') p.modeWins = {};
+  if (d.modeWins && typeof d.modeWins === 'object') Object.keys(d.modeWins).forEach(m => {
+    if (C.MODES[m]) p.modeWins[m] = Math.max(p.modeWins[m] || 0, clamp(int(d.modeWins[m], 0), 0, 10000000));
+  });
+  if (!p.streak || typeof p.streak !== 'object') p.streak = { day: 0, last: '' };
+  if (d.streak && typeof d.streak === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(d.streak.last || ''))) {
+    p.streak = { day: clamp(int(d.streak.day, 0), 0, 7), last: String(d.streak.last) };
+  }
+  if (!Array.isArray(p.buffiesOwned)) p.buffiesOwned = [];
+  if (Array.isArray(d.buffiesOwned)) d.buffiesOwned.forEach(id => {
+    if (typeof id === 'string' && id.length <= 40 && !p.buffiesOwned.includes(id)) p.buffiesOwned.push(id);
+  });
 
   const filtrateClaimed = (arr) => (Array.isArray(arr) ? arr.filter(t => Number.isInteger(t) && t >= 1 && t <= 20 && p.passXp >= t * C.PASS_TIER_XP) : []);
   p.passClaimedFree = [...new Set([...(p.passClaimedFree || []), ...filtrateClaimed(d.passClaimedFree)])];
@@ -538,6 +551,7 @@ function grantRewards(io, match) {
     prof.kills += p.kills; prof.deaths += p.deaths; prof.matches++;
     prof.totalDamage = (prof.totalDamage || 0) + Math.round(p.damageDealt || 0);
     if (won) prof.wins++; else if (lost) prof.losses++; else prof.draws++;
+    if (won) { if (!prof.modeWins || typeof prof.modeWins !== 'object') prof.modeWins = {}; prof.modeWins[state.mode] = (prof.modeWins[state.mode] || 0) + 1; }
     user.rewardFloor = {
       at: Date.now(), coins: prof.coins, gems: prof.gems, trophies: prof.trophies,
       xp: prof.xp, passXp: prof.passXp, wins: prof.wins, losses: prof.losses,
@@ -911,6 +925,42 @@ io.on('connection', socket => {
     socket.emit('profile:update', { profile }); // vor dem Ack -> Client zeigt neuen Stand sofort
     reply({ ok: true, profile });
   });
+  socket.on('buffie:spin', (data, cb) => {
+    const reply = (r) => { if (cb) cb(r); };
+    const user = getUser(socket);
+    if (!user) return reply({ ok: false, error: 'Nicht eingeloggt (kein Gast-Konto).' });
+    const p = user.profile;
+    const COST = 1000;
+    if (p.coins < COST) return reply({ ok: false, error: 'Nicht genug Muenzen (Buffie-Dreh kostet 1.000).' });
+    p.coins -= COST;
+    if (!Array.isArray(p.buffiesOwned)) p.buffiesOwned = [];
+    // Pool aus noch nicht besessenen Items
+    const pool = [];
+    Object.keys(SKINS).forEach(id => { if (!p.skinsOwned.includes(id)) pool.push({ kind: 'skin', id }); });
+    Object.keys(CARDS).forEach(id => { if (id !== 'card_std' && !p.cardsOwned.includes(id)) pool.push({ kind: 'card', id }); });
+    Object.keys(EMOTES).forEach(id => { if (!p.emotesOwned.includes(id)) pool.push({ kind: 'emote', id }); });
+    C.BRAWLERS.forEach(b => { if (!p.ownedBrawlers.includes(b.id)) pool.push({ kind: 'brawler', id: b.id }); });
+    const roll = Math.random();
+    let reward;
+    if (pool.length && roll < 0.62) {
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pick.kind === 'skin') p.skinsOwned.push(pick.id);
+      else if (pick.kind === 'card') p.cardsOwned.push(pick.id);
+      else if (pick.kind === 'emote') p.emotesOwned.push(pick.id);
+      else if (pick.kind === 'brawler') p.ownedBrawlers.push(pick.id);
+      const tag = pick.kind + ':' + pick.id;
+      if (!p.buffiesOwned.includes(tag)) p.buffiesOwned.push(tag);
+      reward = { type: 'item', kind: pick.kind, id: pick.id };
+    } else if (roll < 0.87) {
+      p.coins += 300; reward = { type: 'coins', amount: 300 };
+    } else {
+      p.gems += 50; reward = { type: 'gems', amount: 50 };
+    }
+    saveUsersSoon();
+    const profile = publicProfile(user);
+    socket.emit('profile:update', { profile });
+    reply({ ok: true, reward, profile });
+  });
   socket.on('pass:claim', (data, cb) => {
     const reply = (r) => { if (cb) cb(r); };
     const user = getUser(socket);
@@ -1002,6 +1052,15 @@ io.on('connection', socket => {
     });
     rooms.delete(room.code);
     startMatch(humanEntries, room.mode, room.mapId, room.fillBots);
+  });
+  socket.on('room:chat', (data) => {
+    const code = socket.data.roomCode;
+    if (!code || !rooms.has(code) || !data || typeof data.text !== 'string') return;
+    const text = data.text.replace(/[<>&"']/g, '').trim().slice(0, 120);
+    if (!text) return;
+    const user = getUser(socket);
+    const name = sanitizeName((user && user.profile.name) || data.name || 'Spieler');
+    io.to('room:' + code).emit('room:chat', { name, text });
   });
 
   /* ---------- Match ---------- */

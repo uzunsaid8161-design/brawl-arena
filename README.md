@@ -1,28 +1,28 @@
-# BRAWL ARENA — Multiplayer-Server + Upload-Pakete (itch.io / CrazyGames)
+﻿# BRAWL ARENA â€” Multiplayer-Server + Upload-Pakete (itch.io / CrazyGames)
 
 Dein Spiel (`source/BRAWL-ARENA-EINZELDATEI.html`) enthielt schon die komplette
-Multiplayer-Logik (Socket.IO, Matchmaking, Räume, Delta-Snapshots, Prediction),
+Multiplayer-Logik (Socket.IO, Matchmaking, RÃ¤ume, Delta-Snapshots, Prediction),
 aber der **Server fehlte**. Der ist jetzt gebaut und getestet:
 
 - **Autoritativer Server** (`server/server.js`): simuliert jedes Match mit dem
   exakt gleichen Spielkern wie der Client (`server/core.js`, 1:1 aus deiner
-  Einzeldatei extrahiert). Clienten senden nur Eingaben — Schummeln mit
+  Einzeldatei extrahiert). Clienten senden nur Eingaben â€” Schummeln mit
   Positionen/Schaden ist damit serverseitig unterbunden.
-- **Matchmaking** mit Wartezeit + Bot-Auffüllen (wie im Spiel eingestellt),
-  **Räume mit Code**, **Reconnect** ins laufende Match (bei Disconnect/Rejoin
-  kommt sofort ein Vollsnapshot), **Bot-Übernahme** nach Disconnect.
+- **Matchmaking** mit Wartezeit + Bot-AuffÃ¼llen (wie im Spiel eingestellt),
+  **RÃ¤ume mit Code**, **Reconnect** ins laufende Match (bei Disconnect/Rejoin
+  kommt sofort ein Vollsnapshot), **Bot-Ãœbernahme** nach Disconnect.
 - **Konten & Fortschritt serverseitig** gespeichert (`data/users.json`):
-  Gast-Spiel, Registrieren/Login (Passwörter per scrypt gehasht), Shop-Käufe
-  und Pass-Belohnungen werden **vom Server** geprüft und abgezogen,
+  Gast-Spiel, Registrieren/Login (PasswÃ¶rter per scrypt gehasht), Shop-KÃ¤ufe
+  und Pass-Belohnungen werden **vom Server** geprÃ¼ft und abgezogen,
   Match-Belohnungen schreibt der Server gut (gleiche Formel wie offline).
 - **Performance**: Simulation 60 Hz, Versand 20 Hz mit Deltas
-  (nur geänderte Felder), Vollsnapshot alle ~5 s zur Selbstheilung,
-  Input-Sequenznummern + Acks für die Client-Vorhersage.
+  (nur geÃ¤nderte Felder), Vollsnapshot alle ~5 s zur Selbstheilung,
+  Input-Sequenznummern + Acks fÃ¼r die Client-Vorhersage.
 
-Geprüft mit `npm test` (47 Checks, alle bestanden): Gast/Login, falsches
-Passwort, Shop, Queue→Matchstart, Bewegung über Inputs, Deltas/Acks,
+GeprÃ¼ft mit `npm test` (47 Checks, alle bestanden): Gast/Login, falsches
+Passwort, Shop, Queueâ†’Matchstart, Bewegung Ã¼ber Inputs, Deltas/Acks,
 Matchende mit Belohnung, Raum erstellen/beitreten/starten, Reconnect,
-Persistenz. Zusätzlich im Browser geöffnet: Menü läuft, Status „Online“.
+Persistenz. ZusÃ¤tzlich im Browser geÃ¶ffnet: MenÃ¼ lÃ¤uft, Status â€žOnlineâ€œ.
 
 ---
 
@@ -30,14 +30,14 @@ Persistenz. Zusätzlich im Browser geöffnet: Menü läuft, Status „Online“.
 
 Voraussetzung: [Node.js](https://nodejs.org) (LTS, ab v18).
 
-**Doppelklick auf `START-SERVER.bat`** — installiert beim ersten Mal die
-Pakete, startet den Server, danach im Browser öffnen:
+**Doppelklick auf `START-SERVER.bat`** â€” installiert beim ersten Mal die
+Pakete, startet den Server, danach im Browser Ã¶ffnen:
 
 ```
 http://localhost:3000
 ```
 
-Im Spiel: **Spielen → Schnellspiel** (nach ~6 s Wartezeit füllen Bots auf)
+Im Spiel: **Spielen â†’ Schnellspiel** (nach ~6 s Wartezeit fÃ¼llen Bots auf)
 oder Raum erstellen/Code teilen. Zweites Fenster/Browser = zweiter Spieler.
 
 Manuell geht es auch:
@@ -48,41 +48,41 @@ npm install
 npm start
 ```
 
-Test ausführen (ohne Browser): im `server`-Ordner `npm test`.
+Test ausfÃ¼hren (ohne Browser): im `server`-Ordner `npm test`.
 
-## 2) Server öffentlich machen (Pflicht für itch.io/CrazyGames)
+## 2) Server Ã¶ffentlich machen (Pflicht fÃ¼r itch.io/CrazyGames)
 
 itch.io und CrazyGames betten dein Spiel in einem **iframe auf ihrer Domain**
 ein. Die gespeicherte HTML-Datei kann deshalb **nicht** selbst Daten speichern,
-die alle Spieler teilen — dafür läuft parallel dein Server auf einer
-öffentlichen **HTTPS**-Adresse (wss://). Empfohlen: **Render** (kostenloser
-Start, dauerhaft online nach ggf. „Aufwachen“).
+die alle Spieler teilen â€” dafÃ¼r lÃ¤uft parallel dein Server auf einer
+Ã¶ffentlichen **HTTPS**-Adresse (wss://). Empfohlen: **Render** (kostenloser
+Start, dauerhaft online nach ggf. â€žAufwachenâ€œ).
 
 ### Weg A: Render (empfohlen, ~10 Minuten)
 
 1. Den fertigen Ordner **`github-upload/`** auf GitHub hochladen (als
-   Repository, z. B. `brawl-arena`) — dort liegen nur die nötigen Dateien
+   Repository, z. B. `brawl-arena`) â€” dort liegen nur die nÃ¶tigen Dateien
    ohne `node_modules`/Testdaten.
-2. [render.com](https://render.com) → mit GitHub einloggen → **New → Blueprint**
-   → Repository `brawl-arena` wählen → **Apply**. Die `render.yaml` im Repo
+2. [render.com](https://render.com) â†’ mit GitHub einloggen â†’ **New â†’ Blueprint**
+   â†’ Repository `brawl-arena` wÃ¤hlen â†’ **Apply**. Die `render.yaml` im Repo
    richtet alles ein (Root `server`, `npm install`, Start `npm start`,
-   Health-Check `/health`). Alternativ manuell: **New → Web Service** mit
+   Health-Check `/health`). Alternativ manuell: **New â†’ Web Service** mit
    denselben Werten.
-3. Unter **Environment** musst du nichts ändern (Defaults sind gesetzt).
+3. Unter **Environment** musst du nichts Ã¤ndern (Defaults sind gesetzt).
    Optional `BRAWL_FILL_WAIT_MS` (Standard 6000).
-4. **Daten-Persistenz:** Die `render.yaml` definiert zusätzlich eine
+4. **Daten-Persistenz:** Die `render.yaml` definiert zusÃ¤tzlich eine
    kostenlose **Postgres-Datenbank** (`brawl-arena-db`, Plan `free`) und setzt
    `DATABASE_URL` automatisch auf den Server. Konten/Fortschritt werden darin
-   gespeichert und überleben Sleep/Restart/Redeploys. (Kostenlose Render-
-   Datenbanken laufen 30 Tage und müssen dann im Dashboard erneuert werden.)
+   gespeichert und Ã¼berleben Sleep/Restart/Redeploys. (Kostenlose Render-
+   Datenbanken laufen 30 Tage und mÃ¼ssen dann im Dashboard erneuert werden.)
    Der `/health`-Endpoint zeigt `"storage":"postgres"`, wenn die Datenbank
    aktiv ist, sonst `"datei"` (lokal, `server/data/users.json`).
 5. Nach dem Deploy bekommst du eine URL wie
-   `https://brawl-arena-server.onrender.com` → das ist deine **Server-URL**.
-   Test: `https://…/health` muss `{"ok":true,…}` zeigen.
+   `https://brawl-arena-server.onrender.com` â†’ das ist deine **Server-URL**.
+   Test: `https://â€¦/health` muss `{"ok":true,â€¦}` zeigen.
 
-> Kostenloser Render-Tier schläft nach Inaktivität ein (erster Zugriff dauert
-> dann ~1 Min.). Für ernsthaften Betrieb eine bezahlte Instanz / „Always On“
+> Kostenloser Render-Tier schlÃ¤ft nach InaktivitÃ¤t ein (erster Zugriff dauert
+> dann ~1 Min.). FÃ¼r ernsthaften Betrieb eine bezahlte Instanz / â€žAlways Onâ€œ
 > nehmen oder Weg B.
 
 ### Weg B: Eigener VPS (z. B. Hetzner/Contabo, falls du einen hast)
@@ -96,12 +96,12 @@ npm i -g pm2 && pm2 start server.js --name brawl-arena && pm2 save
 # HTTPS davor setzen (z. B. Caddy oder Nginx + Let's Encrypt auf deine Domain)
 ```
 
-Danach läuft der Server hinter deiner Domain (HTTPS zwingend, sonst blockiert
-der Browser die Verbindung von itch.io/CrazyGames aus — „mixed content“).
+Danach lÃ¤uft der Server hinter deiner Domain (HTTPS zwingend, sonst blockiert
+der Browser die Verbindung von itch.io/CrazyGames aus â€” â€žmixed contentâ€œ).
 
 ## 3) Client mit deiner Server-URL bauen
 
-Sobald der Server eine öffentliche URL hat:
+Sobald der Server eine Ã¶ffentliche URL hat:
 
 ```bat
 node build.js --server-url=https://DEINE-SERVER-URL.example.com
@@ -109,11 +109,11 @@ node build.js --server-url=https://DEINE-SERVER-URL.example.com
 
 Erzeugt/aktualisiert:
 
-| Datei | Wofür |
+| Datei | WofÃ¼r |
 |---|---|
-| `client/index.html` (+ `socket.io.min.js`) | wird vom eigenen Server bei `/` ausgeliefert (URL = eigene Domain, kein Eintrag nötig) |
-| `dist/itch/index.html` (+ `socket.io.min.js`) | Upload für itch.io |
-| `dist/crazygames/index.html` (+ `socket.io.min.js`, + CrazyGames-SDK-Hooks) | Upload für CrazyGames |
+| `client/index.html` (+ `socket.io.min.js`) | wird vom eigenen Server bei `/` ausgeliefert (URL = eigene Domain, kein Eintrag nÃ¶tig) |
+| `dist/itch/index.html` (+ `socket.io.min.js`) | Upload fÃ¼r itch.io |
+| `dist/crazygames/index.html` (+ `socket.io.min.js`, + CrazyGames-SDK-Hooks) | Upload fÃ¼r CrazyGames |
 | `dist/netlify/index.html` (+ `socket.io.min.js`) | Netlify Drop (siehe `NETLIFY-ANLEITUNG.md`) |
 | `dist/BRAWL-ARENA-itch.zip` / `dist/BRAWL-ARENA-crazygames.zip` / `dist/BRAWL-ARENA-netlify.zip` | fertige Upload-ZIP-Dateien (index.html liegt in der ZIP-Wurzel) |
 
@@ -122,13 +122,13 @@ Nach einem Rebuild die ZIPs neu erzeugen (PowerShell):
 ```powershell
 Compress-Archive -Path dist\itch\* -DestinationPath dist\BRAWL-ARENA-itch.zip -Force
 Compress-Archive -Path dist\crazygames\* -DestinationPath dist\BRAWL-ARENA-crazygames.zip -Force
-Compress-Archive -Path dist\netlify\* -DestinationPath dist\BRAWL-ARENA-netlify.zip -Force
+.\zip-netlify.ps1  # WICHTIG: korrekte ZIP (Forward-Slashes) fuer Netlify bauen
 ```
 
-Geändert wird im Spiel nur: Socket.IO-Client wird geladen und `socketUrl()`
+GeÃ¤ndert wird im Spiel nur: Socket.IO-Client wird geladen und `socketUrl()`
 nutzt `window.BRAWL_SERVER_URL`. In den Upload-Versionen steht diese URL in
-**einer Zeile** direkt über dem Spiel (im HTML suchbar nach
-`BRAWL_SERVER_URL`) — falls du nicht neu bauen willst, kannst du sie dort
+**einer Zeile** direkt Ã¼ber dem Spiel (im HTML suchbar nach
+`BRAWL_SERVER_URL`) â€” falls du nicht neu bauen willst, kannst du sie dort
 auch von Hand austauschen.
 
 > **Achtung:** Ersetze den Platzhalter `https://DEIN-SERVER-HIER.example.com`
@@ -137,43 +137,43 @@ auch von Hand austauschen.
 
 ## 4) Auf itch.io hochladen
 
-1. Auf [itch.io](https://itch.io) einloggen → **Create new project**.
-2. Titel/Kategorie ausfüllen, bei **Kind of project**: „HTML“ wählen.
-3. **Uploads:** `dist/BRAWL-ARENA-itch.zip` hochladen und Häkchen setzen:
-   **„This file will be played in the browser“**.
-4. Embed-Optionen: Vollbild erlauben (Fullscreen), Viewport z. B. 1280×720.
-5. **Save** → Spiel testen: „Spielen → Schnellspiel“, warten bis Match startet
+1. Auf [itch.io](https://itch.io) einloggen â†’ **Create new project**.
+2. Titel/Kategorie ausfÃ¼llen, bei **Kind of project**: â€žHTMLâ€œ wÃ¤hlen.
+3. **Uploads:** `dist/BRAWL-ARENA-itch.zip` hochladen und HÃ¤kchen setzen:
+   **â€žThis file will be played in the browserâ€œ**.
+4. Embed-Optionen: Vollbild erlauben (Fullscreen), Viewport z. B. 1280Ã—720.
+5. **Save** â†’ Spiel testen: â€žSpielen â†’ Schnellspielâ€œ, warten bis Match startet
    (Server muss online sein, siehe `/health`).
-6. Veröffentlichung auf „Public“ stellen, sobald getestet.
+6. VerÃ¶ffentlichung auf â€žPublicâ€œ stellen, sobald getestet.
 
 Hinweise zu itch.io: Daten (lokaler Spielstand/Token) speichert der Client im
-Browser — in itch.io-Iframes ist `localStorage` je nach Browser eingeschränkt;
-das Spiel fängt das ab (Offline-Modus bleibt nutzbar) und die Server-Konten
-funktionieren unabhängig davon über Gast-/Login-Token. Multiplayer läuft über
+Browser â€” in itch.io-Iframes ist `localStorage` je nach Browser eingeschrÃ¤nkt;
+das Spiel fÃ¤ngt das ab (Offline-Modus bleibt nutzbar) und die Server-Konten
+funktionieren unabhÃ¤ngig davon Ã¼ber Gast-/Login-Token. Multiplayer lÃ¤uft Ã¼ber
 `wss://` zu deinem Server und braucht kein itch-Konto der Spieler.
 
 ## 5) Auf CrazyGames hochladen
 
 1. Entwickler-Zugang auf [developer.crazygames.com](https://developer.crazygames.com)
-   anlegen, Spiel-Projekt erstellen („Submit a game“).
+   anlegen, Spiel-Projekt erstellen (â€žSubmit a gameâ€œ).
 2. **Game ZIP:** `dist/BRAWL-ARENA-crazygames.zip` hochladen
-   (enthält `index.html` + `socket.io.min.js` in der Wurzel; CrazyGames-SDK
+   (enthÃ¤lt `index.html` + `socket.io.min.js` in der Wurzel; CrazyGames-SDK
    (v3) ist bereits eingebunden: `loadingFinished`, `gameplayStart`,
-   `gameplayStop` werden an den richtigen Stellen aufgerufen — alles
-   fehlertolerant, falls das SDK nicht lädt).
+   `gameplayStop` werden an den richtigen Stellen aufgerufen â€” alles
+   fehlertolerant, falls das SDK nicht lÃ¤dt).
 3. Titel, Beschreibung, Kategorie, Steuerung, Screenshots/Thumbnail und
-   ggf. Video eintragen. „Upload & Test“ durchlaufen.
-4. Absenden zur Prüfung (QA). **Ehrlicher Hinweis:** CrazyGames prüft jedes
+   ggf. Video eintragen. â€žUpload & Testâ€œ durchlaufen.
+4. Absenden zur PrÃ¼fung (QA). **Ehrlicher Hinweis:** CrazyGames prÃ¼ft jedes
    Spiel manuell und kann externe Server-Verbindungen in der QA-Umgebung
-   anders behandeln — dein Server muss öffentlich per HTTPS/WSS erreichbar
+   anders behandeln â€” dein Server muss Ã¶ffentlich per HTTPS/WSS erreichbar
    sein und schnell antworten. Ob ein Spiel mit eigenem externen
-   Multiplayer-Server angenommen wird, entscheidet die CrazyGames-Prüfung;
-   eine Garantie kann niemand geben. Falls sie Rückfragen stellen, verweise
-   auf den `/health`-Endpoint als Nachweis, dass der Server öffentlich läuft.
+   Multiplayer-Server angenommen wird, entscheidet die CrazyGames-PrÃ¼fung;
+   eine Garantie kann niemand geben. Falls sie RÃ¼ckfragen stellen, verweise
+   auf den `/health`-Endpoint als Nachweis, dass der Server Ã¶ffentlich lÃ¤uft.
 
-Eigenschaften, die gut für die Prüfung sind: keine externen Links/Bilder im
+Eigenschaften, die gut fÃ¼r die PrÃ¼fung sind: keine externen Links/Bilder im
 Spiel (alles in der Datei), Offline-Modus funktioniert auch ohne Server,
-Ladebildschirm endet selbstständig, keine Werbung (SDK ruft von sich aus
+Ladebildschirm endet selbststÃ¤ndig, keine Werbung (SDK ruft von sich aus
 keine Ads auf).
 
 ## 6) Umgebungsvariablen (Server)
@@ -182,33 +182,33 @@ keine Ads auf).
 |---|---|---|
 | `PORT` | `3000` | HTTP-Port (wird von Render automatisch gesetzt) |
 | `HOST` | `0.0.0.0` | Bind-Adresse |
-| `DATA_FILE` | `server/data/users.json` | Pfad der Benutzerdaten (für Persistenz auf Disk zeigen lassen) |
-| `CORS_ORIGIN` | `*` | Erlaubte Origins für Socket.IO (itch/CrazyGames) |
-| `BRAWL_FILL_WAIT_MS` | `6000` | Wartezeit in der Queue, bevor Bots auffüllen |
-| `BRAWL_STRICT_SYNC` | aus | `1` = Profil-Sync-Änderungen pro Sync begrenzen (strenger, kann legitime Offline-Fortschritte abschneiden — Standard aus empfohlen) |
+| `DATA_FILE` | `server/data/users.json` | Pfad der Benutzerdaten (fÃ¼r Persistenz auf Disk zeigen lassen) |
+| `CORS_ORIGIN` | `*` | Erlaubte Origins fÃ¼r Socket.IO (itch/CrazyGames) |
+| `BRAWL_FILL_WAIT_MS` | `6000` | Wartezeit in der Queue, bevor Bots auffÃ¼llen |
+| `BRAWL_STRICT_SYNC` | aus | `1` = Profil-Sync-Ã„nderungen pro Sync begrenzen (strenger, kann legitime Offline-Fortschritte abschneiden â€” Standard aus empfohlen) |
 | `CLIENT_DIR` | `../client` | Ordner, dessen `index.html` unter `/` ausgeliefert wird |
 
-`server/.env.example` listet dieselben Variablen als Vorlage für den Hoster.
+`server/.env.example` listet dieselben Variablen als Vorlage fÃ¼r den Hoster.
 
 ## 7) Wenn etwas nicht geht
 
-- **„Server nicht erreichbar“ im Spiel:** Läuft der Server? `https://DEINE-URL/health`
-  im Browser öffnen. Lokal: `START-SERVER.bat` läuft? Firewall für Port 3000?
-- **Online-Pill rot auf itch/CrazyGames, lokal grün:** Falsche/fehlende
+- **â€žServer nicht erreichbarâ€œ im Spiel:** LÃ¤uft der Server? `https://DEINE-URL/health`
+  im Browser Ã¶ffnen. Lokal: `START-SERVER.bat` lÃ¤uft? Firewall fÃ¼r Port 3000?
+- **Online-Pill rot auf itch/CrazyGames, lokal grÃ¼n:** Falsche/fehlende
   `BRAWL_SERVER_URL` in der Upload-Version (Platzhalter ersetzt?) oder Server
-  nur über `http://` erreichbar (muss HTTPS sein). Nach URL-Änderung mit
-  `node build.js --server-url=…` neu bauen und ZIPs erneut hochladen.
-- **Schnellspiel startet nie:** Bei leerer Queue füllt der Server nach
-  `BRAWL_FILL_WAIT_MS` mit Bots auf — außer „Ohne Bots“ ist im Spiel
+  nur Ã¼ber `http://` erreichbar (muss HTTPS sein). Nach URL-Ã„nderung mit
+  `node build.js --server-url=â€¦` neu bauen und ZIPs erneut hochladen.
+- **Schnellspiel startet nie:** Bei leerer Queue fÃ¼llt der Server nach
+  `BRAWL_FILL_WAIT_MS` mit Bots auf â€” auÃŸer â€žOhne Botsâ€œ ist im Spiel
   deaktiviert. Dann einfach in einem zweiten Browser/Fenster zweites Spiel
   starten oder Raum-Code teilen.
-- **Konten sind plötzlich weg:** Läuft der Server im Datei-Modus
+- **Konten sind plÃ¶tzlich weg:** LÃ¤uft der Server im Datei-Modus
   (`/health` zeigt `"storage":"datei"`) statt Postgres, ist die Datei auf
-  Render flüchtig. Blueprint-Sync ausführen, damit `DATABASE_URL` gesetzt
-  wird. Außerdem laufen kostenlose Render-Datenbanken nach 30 Tagen ab —
+  Render flÃ¼chtig. Blueprint-Sync ausfÃ¼hren, damit `DATABASE_URL` gesetzt
+  wird. AuÃŸerdem laufen kostenlose Render-Datenbanken nach 30 Tagen ab â€”
   im Dashboard erneuern, sonst neu anlegen. Bei VPS darauf achten, dass
   `server/data/users.json` erhalten bleibt (oder `DATABASE_URL` setzen).
-- **Port schon belegt:** `PORT=3001` setzen (Env) und `http://localhost:3001` öffnen.
+- **Port schon belegt:** `PORT=3001` setzen (Env) und `http://localhost:3001` Ã¶ffnen.
 
 ## Projektstruktur
 
@@ -217,7 +217,7 @@ BRAWL-ARENA/
   START-SERVER.bat          Doppelklick-Start (lokal)
   build.js                  Baut Upload-Pakete aus client/ (server-url-Flag)
   render.yaml               Render-Blueprint (1-Klick-Deploy inkl. Datenbank)
-  source/…EINZELDATEI.html  alte Einzeldatei (Archiv, wird nicht mehr gebaut)
+  source/â€¦EINZELDATEI.html  alte Einzeldatei (Archiv, wird nicht mehr gebaut)
 
   client/                   GEPFLEGTE SPIEL-QUELLEN (Mehrdatei-Architektur)
     index.html              Markup, verlinkt CSS/JS einzeln
@@ -237,15 +237,16 @@ BRAWL-ARENA/
     data/users.json         nur lokal/Dateimodus (Render nutzt Postgres)
 
   dist/
-    netlify/                Mehrdatei-Paket für Netlify Drop (wie client/)
-    itch/, crazygames/      Einzeldatei-Bundles für die Spieleportale
+    netlify/                Mehrdatei-Paket fÃ¼r Netlify Drop (wie client/)
+    itch/, crazygames/      Einzeldatei-Bundles fÃ¼r die Spieleportale
     *.zip                   fertige Upload-ZIPs
 ```
 
-**Entwickeln:** Änderungen immer in `client/…` bzw. `server/server.js`
-machen — nie in `dist/` (wird gebaut) oder in der alten Einzeldatei.
-`node build.js --server-url=https://…` erzeugt daraus alle Upload-Pakete.
-Der Spielkern (`client/js/core.js`) läuft unverändert im Browser
+**Entwickeln:** Ã„nderungen immer in `client/â€¦` bzw. `server/server.js`
+machen â€” nie in `dist/` (wird gebaut) oder in der alten Einzeldatei.
+`node build.js --server-url=https://â€¦` erzeugt daraus alle Upload-Pakete.
+Der Spielkern (`client/js/core.js`) lÃ¤uft unverÃ¤ndert im Browser
 (`window.BrawlCore`) und im Node-Server (`server/core.js`-Shim).
 
-Viel Erfolg! ⚔️
+Viel Erfolg! âš”ï¸
+
