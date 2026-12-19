@@ -428,7 +428,7 @@
         var _ms=p.radius*0.55; ctx.fillStyle='rgba(255,200,60,0.95)';
         ctx.beginPath(); ctx.moveTo(_ms*1.5,0); ctx.lineTo(_ms*0.3,-_ms*0.45); ctx.lineTo(_ms*0.7,0); ctx.lineTo(_ms*0.3,_ms*0.45); ctx.closePath(); ctx.fill(); ctx.restore();
       }
-      drawHeldWeapon(ctx,p,b);
+      // Waffen kommen aus den Blender-Porträts (im Sprite gebacken) - BLENDER_WAFFEN_V3
       // Ziel-Richtungskeil (wohin die Figur zielt/feuert)
       ctx.save(); ctx.rotate(_aa); ctx.fillStyle='rgba(255,255,255,0.75)';
       ctx.beginPath(); ctx.moveTo(p.radius*1.55,0); ctx.lineTo(p.radius*1.15,-p.radius*0.22); ctx.lineTo(p.radius*1.15,p.radius*0.22); ctx.closePath(); ctx.fill(); ctx.restore();
