@@ -496,7 +496,7 @@ $('pause-volume').addEventListener('input',function(e){ profile.settings.volume=
 
 /* ================= SOCKET / ONLINE ================= */
 var socket=null, hasServerSession=false, serverStats={online:0,matches:0};
-var lobbySel={ mode:'team', mapId:'crossroads' };
+var lobbySel={ mode:'team', mapId:'champions-court' };
 var onlineRoom=null, inQueue=false;
 function socketUrl(){
   if(window.BRAWL_SERVER_URL) return window.BRAWL_SERVER_URL; // itch.io/CrazyGames: fester Multiplayer-Server

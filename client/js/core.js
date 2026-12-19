@@ -94,7 +94,12 @@
       colors:{ floorA:'#3f4a63', floorB:'#37425a', wall:'#28324a', wallTop:'#5b6b8f', bush:'#2a9d8f', bushHi:'#3fc1b0', decor:'#ffd166', water:'#118ab2', lane:'#4c5a58' },
       walls:[[4,4,4,2],[4,14,4,2],[12,3,2,4],[12,13,2,4],[18,3,2,4],[18,13,2,4],[8,8,2,1],[22,8,2,1],[15,5,2,1],[15,14,2,1]],
       bushes:[[11,5,2,2],[19,13,2,2],[6,9,2,1],[24,10,2,1]],
-      water:[[14,9,4,2]], lava:[], decor:'lamp', seed:83 }
+      water:[[14,9,4,2]], lava:[], decor:'lamp', seed:83 },
+    { id:'champions-court', name:'Champions Court', desc:'Turnier-Arena für jeden Modus: offene Mitte, drei Wege, Deckung an allen Ecken.', theme:'park',
+      colors:{ floorA:'#57a05a', floorB:'#4c9150', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
+      walls:[[7,3,1,4],[7,13,1,4],[12,2,3,1],[12,17,3,1],[12,7,1,2],[12,11,1,2],[19,7,1,2],[19,11,1,2],[15,4,2,1],[15,15,2,1],[4,9,2,1],[26,9,2,1],[9,9,1,2],[22,9,1,2]],
+      bushes:[[8,6,2,2],[22,12,2,2],[8,12,2,2],[22,6,2,2],[15,8,2,1],[15,11,2,1]],
+      water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:97 }
   ];
   // Karten-Layouts wurden für 32x20 entworfen -> proportional auf 44x28 skalieren (vor dem Spiegeln, bleibt symmetrisch)
   function scaleRects(list){
