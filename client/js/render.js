@@ -411,7 +411,7 @@
       var _face = Math.cos(p.aimAngle||0);
       var _flip = (_face<-0.15)?-1:1;
       var _wp=p.walkPhase||0;
-      var _bobY = p.moving? -Math.abs(Math.sin(_wp))*7 : Math.sin(time*2.2+p.x*0.01)*1.6;
+      var _bobY = p.moving? -Math.abs(Math.sin(_wp))*4 : Math.sin(time*2.2+p.x*0.01)*1.2;
       var _tilt = p.moving? Math.sin(_wp)*0.11 : Math.sin(time*1.7+p.x*0.01)*0.02;
       var _squash = p.moving? 1+Math.sin(_wp*2)*0.035 : 1+Math.sin(time*2.2+p.x*0.01)*0.015;
       var _aa=p.aimAngle||0;
@@ -420,8 +420,8 @@
       if(_lastHp[p.id]!==undefined && p.hp<_lastHp[p.id]) _hitAt[p.id]=Date.now();
       _lastHp[p.id]=p.hp;
       ctx.save(); ctx.translate(-Math.cos(_aa)*_recoil, -Math.sin(_aa)*_recoil*0.4); ctx.rotate(_tilt); ctx.scale(_flip*0.9*_squash,0.9*(2-_squash)*0.5+0.45*_squash);
-      ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h);
-      if(Date.now()-(_hitAt[p.id]||0)<110){ ctx.save(); ctx.globalAlpha=0.55; try{ ctx.filter='brightness(2.2) saturate(0.4)'; }catch(e){} ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h); ctx.restore(); ctx.filter='none'; }
+      ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.85 + _bobY, _w, _h);
+      if(Date.now()-(_hitAt[p.id]||0)<110){ ctx.save(); ctx.globalAlpha=0.55; try{ ctx.filter='brightness(2.2) saturate(0.4)'; }catch(e){} ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.85 + _bobY, _w, _h); ctx.restore(); ctx.filter='none'; }
       ctx.restore();
       if(_muzzle){
         ctx.save(); ctx.translate(Math.cos(_aa)*p.radius*1.9, -p.radius*0.4+Math.sin(_aa)*p.radius*1.9); ctx.rotate(_aa);
