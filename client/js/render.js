@@ -362,6 +362,10 @@
     ctx.restore();
   }
 
+  // Blender-Figuren als Spiel-Sprites (Porträt-Renders, transparenter Hintergrund)
+  var SPRITES={};
+  try{ C.BRAWLERS.forEach(function(b){ var im=new Image(); im.src='./portraits/'+b.id+'.png'; SPRITES[b.id]=im; }); }catch(e){}
+
   function drawPlayer(ctx,p,map,time,isLocal,state){
     var b=C.brawlerById(p.brawler);
     var mainCol = (p.skin&&p.skin.primary)||b.color, darkCol=(p.skin&&p.skin.dark)||b.dark, accCol=(p.skin&&p.skin.accent)||b.accent;
@@ -376,7 +380,23 @@
 
     ctx.translate(p.x,p.y);
     ctx.scale(0.9,0.9); // Figuren etwas kleiner als die Kollisionsgröße (übersichtlicheres Bild)
-    drawCharacter(ctx,p,b,{main:mainCol,dark:darkCol,acc:accCol},time);
+    var _spr = p.alive ? SPRITES[p.brawler] : null;
+    if(_spr && _spr.complete && _spr.naturalWidth>0){
+      // Blender-Figur als Sprite: aufrecht, Blickrichtung per Spiegelung, Lauf-Wippen
+      var _h=p.radius*5.0, _w=_h;
+      var _face = Math.cos(p.aimAngle||0);
+      var _flip = (_face<-0.15)?-1:1;
+      var _bobY = p.moving? -Math.abs(Math.sin(p.walkPhase||0))*3 : Math.sin(time*2+p.x*0.01)*1.2;
+      ctx.save(); ctx.scale(_flip,1);
+      ctx.drawImage(_spr, -_w/2, -_h + p.radius*1.15 + _bobY, _w, _h);
+      ctx.restore();
+      // Ziel-Richtungskeil (wohin die Figur zielt/feuert)
+      var _aa=p.aimAngle||0;
+      ctx.save(); ctx.rotate(_aa); ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.moveTo(p.radius*1.55,0); ctx.lineTo(p.radius*1.15,-p.radius*0.22); ctx.lineTo(p.radius*1.15,p.radius*0.22); ctx.closePath(); ctx.fill(); ctx.restore();
+    } else {
+      drawCharacter(ctx,p,b,{main:mainCol,dark:darkCol,acc:accCol},time);
+    }
     ctx.restore();
 
     if(p.freezeT>0){ ctx.fillStyle='rgba(160,225,255,0.45)'; ctx.beginPath(); ctx.arc(p.x,p.y-p.radius*0.15,p.radius*1.3,0,7); ctx.fill(); }
@@ -385,7 +405,7 @@
     if(p.shield>0){ ctx.strokeStyle='rgba(120,220,255,'+Math.min(1,0.35+p.shield/1600)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(p.x,p.y-p.radius*0.1,p.radius*1.35,p.radius*1.55,0,0,7); ctx.stroke(); }
     if(p.superCharge>=100){ ctx.save(); ctx.strokeStyle='rgba(255,210,63,'+(0.6+0.4*Math.sin(time*8))+')'; ctx.lineWidth=3; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.ellipse(p.x,p.y-p.radius*0.1,p.radius*1.5,p.radius*1.65,time*0.4,time*3,time*3+Math.PI*2); ctx.stroke(); ctx.restore(); }
     if(p.alive){
-      var w=Math.max(52,p.radius*2.1), bw=w, bx=p.x-bw/2, by=p.y-p.radius*1.98-10;
+      var w=Math.max(52,p.radius*2.1), bw=w, bx=p.x-bw/2, by=p.y - ((SPRITES[p.brawler]&&SPRITES[p.brawler].complete&&p.alive)? p.radius*4.6 : p.radius*1.98) - 10;
       ctx.fillStyle='rgba(0,0,0,0.55)'; rr(ctx,bx-2,by-2,bw+4,11,5); ctx.fill();
       var frac=Math.max(0,p.hp/p.maxHp);
       ctx.fillStyle= frac>0.45?'#52d273':(frac>0.22?'#ffb703':'#ef476f');

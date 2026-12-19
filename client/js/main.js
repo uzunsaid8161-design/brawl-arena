@@ -500,7 +500,7 @@ $('pause-volume').addEventListener('input',function(e){ profile.settings.volume=
 
 /* ================= SOCKET / ONLINE ================= */
 var socket=null, hasServerSession=false, serverStats={online:0,matches:0};
-var lobbySel={ mode:'team', mapId:'champions-court' };
+var lobbySel={ mode:'team', mapId:'blender-arena' };
 var onlineRoom=null, inQueue=false;
 function socketUrl(){
   if(window.BRAWL_SERVER_URL) return window.BRAWL_SERVER_URL; // itch.io/CrazyGames: fester Multiplayer-Server
@@ -659,7 +659,10 @@ function renderLobby(){
   var maps=$('map-grid'); maps.innerHTML='';
   C.MAPS.forEach(function(mp){
     var d=document.createElement('button'); d.className='map-card'+(lobbySel.mapId===mp.id?' selected':'');
-    d.innerHTML='<div class="map-swatch" style="background:linear-gradient(135deg,'+mp.colors.floorA+' 0 55%,'+mp.colors.wall+' 55% 72%,'+mp.colors.bush+' 72%)"></div><h4>'+esc(mp.name)+'</h4><p>'+esc(mp.desc)+'</p>';
+    var swatch = mp.id==='blender-arena'
+      ? '<img class="map-swatch" src="./portraits/arena-preview.jpg" alt="" loading="lazy">'
+      : '<div class="map-swatch" style="background:linear-gradient(135deg,'+mp.colors.floorA+' 0 55%,'+mp.colors.wall+' 55% 72%,'+mp.colors.bush+' 72%)"></div>';
+    d.innerHTML=swatch+'<h4>'+esc(mp.name)+'</h4><p>'+esc(mp.desc)+'</p>';
     d.addEventListener('click',function(){ lobbySel.mapId=mp.id; sfx('click'); renderLobby(); });
     maps.appendChild(d);
   });

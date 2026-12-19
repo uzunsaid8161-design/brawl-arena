@@ -99,7 +99,12 @@
       colors:{ floorA:'#57a05a', floorB:'#4c9150', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
       walls:[[7,3,1,4],[7,13,1,4],[12,2,3,1],[12,17,3,1],[12,7,1,2],[12,11,1,2],[19,7,1,2],[19,11,1,2],[15,4,2,1],[15,15,2,1],[4,9,2,1],[26,9,2,1],[9,9,1,2],[22,9,1,2]],
       bushes:[[8,6,2,2],[22,12,2,2],[8,12,2,2],[22,6,2,2],[15,8,2,1],[15,11,2,1]],
-      water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:97 }
+      water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:97 },
+    { id:'blender-arena', name:'Blender Arena', desc:'Von Blender gebaut: Heuballen, Kisten, Büsche und offene Tore an beiden Enden.', theme:'park',
+      colors:{ floorA:'#57a05a', floorB:'#4c9150', wall:'#7a5230', wallTop:'#a06a3d', bush:'#2f7d32', bushHi:'#43a047', decor:'#ffffff', water:'#3aa7c9', lane:'#69b06a' },
+      walls:[[6,3,1,4],[6,13,1,4],[11,2,3,1],[11,17,3,1],[11,6,2,1],[11,13,2,1],[16,4,1,2],[16,14,1,2],[4,9,2,1],[26,9,2,1]],
+      bushes:[[9,5,2,2],[21,12,2,2],[9,12,2,2],[21,5,2,2],[14,8,2,1],[16,11,2,1]],
+      water:[[14,2,4,1],[14,17,4,1]], lava:[], decor:'tree', seed:101 }
   ];
   // Karten-Layouts wurden für 32x20 entworfen -> proportional auf 44x28 skalieren (vor dem Spiegeln, bleibt symmetrisch)
   function scaleRects(list){

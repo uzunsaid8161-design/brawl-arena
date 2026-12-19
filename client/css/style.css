@@ -391,6 +391,7 @@ body.mobile-mode #hud-debug{bottom:104px}
 .menu-hero{position:relative;text-align:center;margin:6px 0 2px}
 .menu-hero .brawler-portrait{width:132px;height:132px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:heroBob 2.6s ease-in-out infinite alternate}
 img.brawler-portrait{object-fit:contain}
+img.map-swatch{width:100%;object-fit:cover;display:block}
 .brawler-card.locked img.brawler-portrait{filter:grayscale(1) brightness(.6)}
 .quick-b.locked img.brawler-portrait{filter:grayscale(1) brightness(.6)}
 @keyframes heroBob{from{transform:translateY(0)}to{transform:translateY(-8px)}}
