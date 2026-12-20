@@ -365,7 +365,9 @@
   // Blender-Figuren als Spiel-Sprites (Porträt-Renders, transparenter Hintergrund)
   var SPRITES={};
   try{ C.BRAWLERS.forEach(function(b){ var im=new Image(); im.src='./portraits/'+b.id+'.png'; SPRITES[b.id]=im; }); }catch(e){}
-  var ARENA_TOP_IMG=new Image(); ARENA_TOP_IMG.src='./portraits/arena-top.png';
+  // Blender-Karten-Texturen (Draufsicht pro Karte, aus blender/build_map_textures.py)
+  var MAP_TEX={};
+  try{ C.MAPS.forEach(function(m){ var im=new Image(); im.src='./maps/'+m.id+'.jpg'; MAP_TEX[m.id]=im; }); }catch(e){}
   var _lastHp={}, _hitAt={};
   // Groß gezeichnete Waffe in Zielrichtung (gut sichtbar, auch von fern)
   function drawHeldWeapon(ctx,p,b){
@@ -473,8 +475,9 @@
     var y0=Math.max(0,Math.floor((view.camY-H/2/zoom)/C.TILE)-1), y1=Math.min(C.ROWS-1,Math.ceil((view.camY+H/2/zoom)/C.TILE)+1);
     var tx,ty,tile;
     // Blender-Arena: gerenderte Draufsicht als Boden (Wände/Büsche aus dem Grid werden obenauf gezeichnet)
-    var _bgReady = state.mapId==='blender-arena' && ARENA_TOP_IMG.complete && ARENA_TOP_IMG.naturalWidth>0;
-    if(_bgReady){ ctx.save(); ctx.drawImage(ARENA_TOP_IMG,0,0,C.WORLD_W,C.WORLD_H); ctx.restore(); }
+    var _mapTex = MAP_TEX[state.mapId];
+    var _bgReady = !!(_mapTex && _mapTex.complete && _mapTex.naturalWidth>0);
+    if(_bgReady){ ctx.save(); ctx.drawImage(_mapTex,0,0,C.WORLD_W,C.WORLD_H); ctx.restore(); }
     for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){
       tile=grid[ty][tx]; var cx=tx*C.TILE, cy=ty*C.TILE;
       if(!_bgReady){
@@ -498,7 +501,7 @@
       ctx.beginPath(); ctx.moveTo(0,-44); ctx.lineTo(14,-20); ctx.lineTo(0,-4); ctx.lineTo(-14,-20); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
       ctx.font='bold 11px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText('GEM-MINE',0,38); ctx.restore();
     }
-    if(state.mode==='ball' && !_bgReady){ // bei Blender-Arena sind Tore/Linien schon im gerenderten Boden
+    if(state.mode==='ball'){ // Tore/Linien werden immer gezeichnet (Texturen enthalten keine Tore)
       var goalY=C.WORLD_H/2-102;
       ctx.save();
       ctx.globalAlpha=0.55; ctx.strokeStyle='#ffffff'; ctx.lineWidth=4;
@@ -514,7 +517,7 @@
       });
       ctx.restore();
     }
-    for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='#') continue;
+    if(!_bgReady) for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='#') continue;
       var wx=tx*C.TILE, wy=ty*C.TILE;
       ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(wx+3,wy+9,C.TILE,C.TILE);
       ctx.fillStyle=cols.wall; ctx.fillRect(wx,wy,C.TILE,C.TILE);
@@ -585,7 +588,7 @@
       ctx.strokeStyle='rgba(30,30,60,0.55)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(0,0,15,0,7); ctx.stroke();
       ctx.restore();
     }
-    for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='B') continue;
+    if(!_bgReady) for(ty=y0;ty<=y1;ty++) for(tx=x0;tx<=x1;tx++){ if(grid[ty][tx]!=='B') continue;
       var bx=tx*C.TILE, by=ty*C.TILE;
       var sw=Math.sin(time*1.8+tx*1.3+ty)*1.5;
       ctx.fillStyle=cols.bush;

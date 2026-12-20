@@ -114,6 +114,8 @@ function writeBundle(dir, html) {
   fs.copyFileSync(socketIoPath, path.join(dir, 'socket.io.min.js'));
   const portraitsDir = path.join(CLIENT, 'portraits');
   if (fs.existsSync(portraitsDir)) fs.cpSync(portraitsDir, path.join(dir, 'portraits'), { recursive: true });
+  const mapsDir = path.join(CLIENT, 'maps');
+  if (fs.existsSync(mapsDir)) fs.cpSync(mapsDir, path.join(dir, 'maps'), { recursive: true });
   console.log('  ', path.relative(ROOT, dir), 'index.html (Bundle) + socket.io.min.js');
 }
 
